@@ -193,23 +193,36 @@ class VideoPlayer(Object):
                 "x-cr-content-id": args.get_arg("episode_id"),
                 "x-cr-video-token": self._stream_data.token,
             }
-            license_config = {
-                "license_server_url": api.LICENSE_ENDPOINT,
-                "headers": urlencode(license_headers),
-                "post_data": "R{SSM}",
-                "response_data": "JBlicense",
-            }
-
             inputstream_config = {
                 "ssl_verify_peer": False,
             }
 
             item.setProperty("inputstream", "inputstream.adaptive")
             item.setProperty("inputstream.adaptive.manifest_type", "mpd")
-            item.setProperty("inputstream.adaptive.license_type", "com.widevine.alpha")
             item.setProperty("inputstream.adaptive.stream_headers", urlencode(manifest_headers))
             item.setProperty("inputstream.adaptive.manifest_headers", urlencode(manifest_headers))
-            item.setProperty("inputstream.adaptive.license_key", "|".join(list(license_config.values())))
+            kodi_major_version = int(xbmc.getInfoLabel("System.BuildVersion").split(".", 1)[0])
+            if kodi_major_version >= 22:
+                drm_config = {
+                    "com.widevine.alpha": {
+                        "license": {
+                            "server_url": api.LICENSE_ENDPOINT,
+                            "req_headers": urlencode(license_headers),
+                            "unwrapper": "json,base64",
+                            "unwrapper_params": {"path_data": "license"},
+                        }
+                    }
+                }
+                item.setProperty("inputstream.adaptive.drm", json.dumps(drm_config))
+            else:
+                license_config = {
+                    "license_server_url": api.LICENSE_ENDPOINT,
+                    "headers": urlencode(license_headers),
+                    "post_data": "R{SSM}",
+                    "response_data": "JBlicense",
+                }
+                item.setProperty("inputstream.adaptive.license_type", "com.widevine.alpha")
+                item.setProperty("inputstream.adaptive.license_key", "|".join(license_config.values()))
             item.setProperty("inputstream.adaptive.config", json.dumps(inputstream_config))
 
             # @todo: i think other meta data like description and images are still fetched from args.

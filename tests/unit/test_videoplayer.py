@@ -3,8 +3,10 @@
 TDD: written before implementation.
 """
 
+import json
 import threading
 from unittest.mock import MagicMock, patch
+from urllib.parse import urlencode
 
 import pytest
 
@@ -19,6 +21,53 @@ def video_player_ctx(ctx):
         player = VideoPlayer(ctx)
         player._player = mock_player.return_value
         yield player
+
+
+@pytest.mark.parametrize("version, modern", [("21.2", False), ("22.0", True), ("23.0-ALPHA1 (22.90.701)", True)])
+def test_playback_configures_widevine_for_kodi_version(video_player_ctx, monkeypatch, version, modern):
+    player = video_player_ctx
+    player._ctx.args = MagicMock()
+    player._ctx.args.argv = ["plugin://test", "1", "", ""]
+    player._ctx.args.get_arg.return_value = "episode-id"
+    player._ctx.api.CRUNCHYROLL_UA = "test-agent"
+    player._ctx.api.account_data.access_token = "test-access-token"
+    player._ctx.api.LICENSE_ENDPOINT = "https://example.com/license"
+    player._stream_data = MagicMock()
+    player._stream_data.playable_item.playhead = 1
+    player._stream_data.subtitle_urls = None
+    player._stream_data.token = "test-video-token"
+    item = player._stream_data.playable_item.to_item.return_value
+    monkeypatch.setattr("resources.lib.videoplayer.xbmc.getInfoLabel", lambda label: version)
+
+    player._prepare_and_start_playback()
+
+    properties = {call.args[0]: call.args[1] for call in item.setProperty.call_args_list}
+    headers = urlencode(
+        {
+            "User-Agent": "test-agent",
+            "Content-Type": "application/octet-stream",
+            "Origin": "https://static.crunchyroll.com",
+            "Authorization": "Bearer test-access-token",
+            "x-cr-content-id": "episode-id",
+            "x-cr-video-token": "test-video-token",
+        }
+    )
+    if modern:
+        license_config = json.loads(properties["inputstream.adaptive.drm"])["com.widevine.alpha"]["license"]
+        assert license_config == {
+            "server_url": "https://example.com/license",
+            "req_headers": headers,
+            "unwrapper": "json,base64",
+            "unwrapper_params": {"path_data": "license"},
+        }
+        assert "inputstream.adaptive.license_type" not in properties
+        assert "inputstream.adaptive.license_key" not in properties
+    else:
+        assert properties["inputstream.adaptive.license_type"] == "com.widevine.alpha"
+        assert properties["inputstream.adaptive.license_key"] == (
+            f"https://example.com/license|{headers}|R{{SSM}}|JBlicense"
+        )
+        assert "inputstream.adaptive.drm" not in properties
 
 
 class TestVideoPlayerInit:
