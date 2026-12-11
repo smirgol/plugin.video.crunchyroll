@@ -23,8 +23,16 @@ def video_player_ctx(ctx):
         yield player
 
 
-@pytest.mark.parametrize("version, modern", [("21.2", False), ("22.0", True), ("23.0-ALPHA1 (22.90.701)", True)])
-def test_playback_configures_widevine_for_kodi_version(video_player_ctx, monkeypatch, version, modern):
+@pytest.mark.parametrize(
+    "version, modern, manifest_type",
+    [
+        ("20.2", False, True),
+        ("21.2", False, False),
+        ("22.0", True, False),
+        ("23.0-ALPHA1 (22.90.701)", True, False),
+    ],
+)
+def test_playback_configures_widevine_for_kodi_version(video_player_ctx, monkeypatch, version, modern, manifest_type):
     player = video_player_ctx
     player._ctx.args = MagicMock()
     player._ctx.args.argv = ["plugin://test", "1", "", ""]
@@ -42,6 +50,7 @@ def test_playback_configures_widevine_for_kodi_version(video_player_ctx, monkeyp
     player._prepare_and_start_playback()
 
     properties = {call.args[0]: call.args[1] for call in item.setProperty.call_args_list}
+    assert ("inputstream.adaptive.manifest_type" in properties) is manifest_type
     headers = urlencode(
         {
             "User-Agent": "test-agent",

@@ -198,10 +198,11 @@ class VideoPlayer(Object):
             }
 
             item.setProperty("inputstream", "inputstream.adaptive")
-            item.setProperty("inputstream.adaptive.manifest_type", "mpd")
+            kodi_major_version = int(xbmc.getInfoLabel("System.BuildVersion").split(".", 1)[0])
+            if kodi_major_version <= 20:
+                item.setProperty("inputstream.adaptive.manifest_type", "mpd")
             item.setProperty("inputstream.adaptive.stream_headers", urlencode(manifest_headers))
             item.setProperty("inputstream.adaptive.manifest_headers", urlencode(manifest_headers))
-            kodi_major_version = int(xbmc.getInfoLabel("System.BuildVersion").split(".", 1)[0])
             if kodi_major_version >= 22:
                 drm_config = {
                     "com.widevine.alpha": {
