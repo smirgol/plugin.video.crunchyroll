@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 import requests
 import xbmc
 
+from ..kodi_compat.video_info import apply_video_info
 from ..models import CrunchyrollError, EpisodeData, ListableItem, MovieData, SeasonData, SeriesData
 
 if TYPE_CHECKING:
@@ -188,4 +189,4 @@ async def get_watchlist_status_from_api(ids: list, api, args) -> list:
 
 def highlight_list_item_title(list_item: ListItem) -> None:
     """Highlight title to show that item is already on watchlist."""
-    list_item.setInfo("video", {"title": "[COLOR orange]" + list_item.getLabel() + "[/COLOR]"})
+    apply_video_info(list_item, {"title": "[COLOR orange]" + list_item.getLabel() + "[/COLOR]"})
