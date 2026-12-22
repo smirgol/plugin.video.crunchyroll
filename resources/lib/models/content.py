@@ -198,10 +198,6 @@ class EpisodeData(PlayableItem):
         self.playhead = 0
         self.playcount = 0
 
-    def recalc_playcount(self):
-        if self.playhead is not None and self.duration is not None:
-            self.playcount = 1 if (int(self.playhead / self.duration * 100)) > 90 else 0
-
     def get_info(self) -> dict:
         return {
             "title": self.title,
@@ -270,10 +266,6 @@ class MovieData(PlayableItem):
         self.stream_id: str | None = utils.get_stream_id_from_item(panel)
 
         self.recalc_playcount()
-
-    def recalc_playcount(self):
-        if self.playhead is not None and self.duration is not None:
-            self.playcount = 1 if (int(self.playhead / self.duration * 100)) > 90 else 0
 
     def get_info(self) -> dict:
         return {

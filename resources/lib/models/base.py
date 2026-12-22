@@ -166,6 +166,10 @@ class PlayableItem(ListableItem):
         self.duration: int = 0
         self.playcount: int = 0
 
+    def recalc_playcount(self):
+        if self.playhead is not None and self.duration is not None:
+            self.playcount = 1 if (int(self.playhead / self.duration * 100)) > 90 else 0
+
     @abstractmethod
     def get_info(self) -> dict:
         """return a dict with info to set on the kodi ListItem (filtered) and access some data"""
