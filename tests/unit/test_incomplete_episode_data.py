@@ -22,19 +22,29 @@ MISSING = object()
 VALID_STREAMS_LINK = "/content/v2/cms/videos/STREAM1/streams"
 
 
-def load_fixture(file_name, key):
-    with open(Path(__file__).parent.parent / "fixtures" / file_name) as f:
-        return copy.deepcopy(json.load(f)[key])
+PANEL_KEYS = ("channel_id", "description", "id", "images", "slug", "slug_title", "streams_link", "title")
+
+
+def versioned_episodes():
+    """flat content/v2 episodes"""
+    with open(Path(__file__).parent.parent / "fixtures" / "version_responses.json") as f:
+        return copy.deepcopy(json.load(f)["episodes_GYE5CQNJ2_V2"]["response"]["data"])
 
 
 def episode_item():
-    """flat content/v2 episode"""
-    return load_fixture("captured_responses.json", "episodes_response")["data"][0]
+    return versioned_episodes()[0]
 
 
-def history_item(index=0):
-    """episode wrapped in a panel, playhead on top level"""
-    return load_fixture("captured_responses.json", "history_response")["data"][index]
+def wrap_in_panel(episode):
+    """the shape of history and watchlist items: episode wrapped in a panel, playhead on top level"""
+    panel = {key: episode[key] for key in PANEL_KEYS}
+    panel["type"] = "episode"
+    panel["episode_metadata"] = {key: value for key, value in episode.items() if key not in PANEL_KEYS}
+    return {"panel": panel, "playhead": 1414}
+
+
+def history_item():
+    return wrap_in_panel(episode_item())
 
 
 def movie_item():
@@ -265,11 +275,16 @@ def break_stream_link(item, replacement):
 
 
 def watchlist_items():
-    return load_fixture("captured_responses.json", "watchlist_response")["items"][:3]
+    """unlike history, the watchlist carries its stream link in __links__"""
+    items = [wrap_in_panel(episode) for episode in versioned_episodes()[:3]]
+    for item in items:
+        href = item["panel"].pop("streams_link")
+        item["panel"]["__links__"] = {"streams": {"href": href}}
+    return items
 
 
 def content_v2_items():
-    return load_fixture("captured_responses.json", "episodes_response")["data"][:3]
+    return versioned_episodes()[:3]
 
 
 def movie_items():
