@@ -5,9 +5,11 @@ TDD: written before implementation.
 
 import threading
 from unittest.mock import MagicMock, patch
+from urllib.parse import urlencode
 
 import pytest
 
+from resources.lib.context import PluginContext
 from resources.lib.gui import SkipModalDialog
 from resources.lib.videoplayer import VideoPlayer, update_playhead
 
@@ -233,3 +235,50 @@ class TestAskToSkip:
         assert xml == "plugin-video-crunchyroll-skip.xml"
         assert kwargs["seconds"] == 10
         assert "seek_time" not in kwargs  # removed on purpose: VideoPlayer seeks itself
+
+
+class TestPreparePlaybackDrm:
+    LICENSE_URL = "https://example.com/license"
+
+    def test_playback_sets_inputstream_properties(self, video_player_ctx):
+        """Characterization: the complete set of list item properties set for DRM playback."""
+        api = MagicMock()
+        api.CRUNCHYROLL_UA = "Crunchyroll Test/1.0"
+        api.LICENSE_ENDPOINT = self.LICENSE_URL
+        api.account_data.access_token = "access-token"
+        args = MagicMock()
+        args.argv = ["plugin://plugin.video.crunchyroll/", "1", "resume:false"]
+        args.get_arg.side_effect = lambda name, *a, **k: "EP1" if name == "episode_id" else None
+        video_player_ctx._ctx = PluginContext(api=api, args=args, monitor=MagicMock())
+        video_player_ctx._stream_data = MagicMock(
+            stream_url="https://example.com/stream.mpd", token="video-token", subtitle_urls=None
+        )
+        video_player_ctx._stream_data.playable_item.playhead = 1
+        item = video_player_ctx._stream_data.playable_item.to_item.return_value
+
+        with patch("xbmcaddon.Addon") as mock_addon, patch("inputstreamhelper.Helper"):
+            mock_addon.return_value.getAddonInfo.return_value = "21.5.26"
+            video_player_ctx._prepare_and_start_playback()
+
+        manifest_headers = {
+            "User-Agent": "Crunchyroll Test/1.0",
+            "Authorization": "Bearer access-token",
+        }
+        license_headers = {
+            "User-Agent": "Crunchyroll Test/1.0",
+            "Content-Type": "application/octet-stream",
+            "Origin": "https://static.crunchyroll.com",
+            "Authorization": "Bearer access-token",
+            "x-cr-content-id": "EP1",
+            "x-cr-video-token": "video-token",
+        }
+        properties = {c.args[0]: c.args[1] for c in item.setProperty.call_args_list}
+        assert properties == {
+            "inputstream": "inputstream.adaptive",
+            "inputstream.adaptive.manifest_type": "mpd",
+            "inputstream.adaptive.license_type": "com.widevine.alpha",
+            "inputstream.adaptive.license_key": f"{self.LICENSE_URL}|{urlencode(license_headers)}|R{{SSM}}|JBlicense",
+            "inputstream.adaptive.stream_headers": urlencode(manifest_headers),
+            "inputstream.adaptive.manifest_headers": urlencode(manifest_headers),
+            "inputstream.adaptive.config": '{"ssl_verify_peer": false}',
+        }
