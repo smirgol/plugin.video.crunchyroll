@@ -31,6 +31,7 @@ from resources.lib.models.content import EpisodeData, SeasonData, SeriesData
 
 from . import presentation, router
 from .context import PluginContext
+from .kodi_compat.video_info import apply_video_info
 from .utils.formatting import format_short_episode_title
 from .utils.language import LanguagePreferences
 
@@ -67,7 +68,6 @@ def add_item(
     info=None,
     is_folder=True,
     total_items=0,
-    mediatype="video",
     callbacks: list[Callable[[xbmcgui.ListItem], None]] | None = None,
 ):
     """Add item to directory listing.
@@ -96,11 +96,11 @@ def add_item(
     if is_folder:
         # directory
         info_labels["mediatype"] = "tvshow"
-        li.setInfo(mediatype, info_labels)
+        apply_video_info(li, info_labels)
     else:
         # playable video
         info_labels["mediatype"] = "episode"
-        li.setInfo(mediatype, info_labels)
+        apply_video_info(li, info_labels)
         li.setProperty("IsPlayable", "true")
 
         # add context menu to jump to seasons xor episodes
@@ -363,8 +363,8 @@ def add_listables(
             cm.append((args.addon.getLocalizedString(30046), f"Container.Update({route})"))
 
         if options & OPT_NO_SEASON_TITLE and isinstance(listable, EpisodeData):
-            list_item.setInfo(
-                "video", {"title": format_short_episode_title(listable.episode, listable.title_unformatted)}
+            apply_video_info(
+                list_item, {"title": format_short_episode_title(listable.episode, listable.title_unformatted)}
             )
 
         if len(cm) > 0:

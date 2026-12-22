@@ -25,3 +25,25 @@ def test_versioned_kodi_api_only_in_compat_layer(api_name):
         if COMPAT_LAYER not in path.parents and api_name in path.read_text(encoding="utf-8")
     ]
     assert not failures, f"{api_name} used outside of kodi_compat in: {failures}"
+
+
+def _code_without_comment_lines(path):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+
+
+@pytest.mark.parametrize(
+    "api_name",
+    [
+        ".setInfo(",
+        '"TotalTime"',
+        '"ResumeTime"',
+    ],
+)
+def test_video_info_api_only_in_compat_layer(api_name):
+    failures = [
+        str(path.relative_to(PROJECT_ROOT))
+        for path in RESOURCES_LIB.rglob("*.py")
+        if COMPAT_LAYER not in path.parents and api_name in _code_without_comment_lines(path)
+    ]
+    assert not failures, f"{api_name} used outside of kodi_compat in: {failures}"
