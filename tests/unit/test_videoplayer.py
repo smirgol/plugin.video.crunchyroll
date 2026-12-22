@@ -4,13 +4,15 @@ TDD: written before implementation.
 """
 
 import threading
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 from urllib.parse import urlencode
 
 import pytest
+import requests
 
 from resources.lib.context import PluginContext
 from resources.lib.gui import SkipModalDialog
+from resources.lib.models.exceptions import CrunchyrollError
 from resources.lib.videoplayer import VideoPlayer, update_playhead
 
 
@@ -150,6 +152,83 @@ class TestClearActiveStreamWithoutStreamData:
         video_player_ctx.clear_active_stream("tok1")
 
         video_player_ctx._ctx.api.make_request.assert_not_called()
+
+
+class TestStreamReleaseOnLoadFailure:
+    """A failed load leaves no token behind, so the streams of this device have to be released right away."""
+
+    ERRORS = pytest.mark.parametrize(
+        "error_class",
+        [CrunchyrollError, requests.exceptions.RequestException],
+        ids=["crunchyroll", "request"],
+    )
+    ACTIVE_STREAMS = {
+        "items": [
+            {"deviceId": "this-device", "token": "tok-own"},
+            {"deviceId": "other-device", "token": "tok-foreign"},
+        ]
+    }
+
+    @pytest.fixture
+    def playback(self, video_player_ctx, monkeypatch):
+        """Records api requests, the resolve call and dialogs in the order they happen."""
+        ctx = video_player_ctx._ctx
+        monkeypatch.setattr(ctx.api, "STREAMS_ENDPOINT_GET_ACTIVE_STREAMS", "https://play/active")
+        monkeypatch.setattr(ctx.api, "STREAMS_ENDPOINT_CLEAR_STREAM", "https://play/{}/{}")
+        monkeypatch.setattr(ctx.args, "device_id", "this-device")
+        monkeypatch.setattr(ctx.args, "argv", ["plugin://test/", "7", ""])
+        monkeypatch.setattr(ctx.args, "get_arg", lambda name, default=None: "EP1" if name == "episode_id" else default)
+
+        events = MagicMock()
+        events.request.side_effect = lambda method, url: self.ACTIVE_STREAMS if method == "GET" else None
+        ctx.api.make_request = events.request
+
+        with patch("resources.lib.videoplayer.VideoStream") as stream_class, patch(
+            "resources.lib.videoplayer.xbmcplugin"
+        ) as plugin, patch("resources.lib.videoplayer.xbmcgui") as gui, patch("resources.lib.videoplayer.xbmc"):
+            events.attach_mock(plugin.setResolvedUrl, "resolve")
+            events.attach_mock(gui.Dialog.return_value.ok, "dialog")
+            events.player = video_player_ctx
+            events.stream = stream_class.return_value
+            events.item = gui.ListItem.return_value
+            yield events
+
+    @ERRORS
+    def test_releases_own_stream_after_resolving_and_before_dialog(self, playback, error_class):
+        playback.stream.get_player_stream_data.side_effect = error_class("boom")
+
+        result = playback.player._get_video_stream_data()
+
+        assert result is False
+        assert [entry[0] for entry in playback.mock_calls] == ["resolve", "request", "request", "dialog"]
+        assert playback.mock_calls[:3] == [
+            call.resolve(7, False, playback.item),
+            call.request(method="GET", url="https://play/active"),
+            call.request(method="DELETE", url="https://play/EP1/tok-own"),
+        ]
+
+    @ERRORS
+    @pytest.mark.parametrize(
+        "message,string_id",
+        [("Failed to load episode data", 30064), ("403 TOO_MANY_ACTIVE_STREAMS", 30080)],
+        ids=["general", "too-many-streams"],
+    )
+    def test_shows_error_dialog(self, playback, error_class, message, string_id):
+        playback.stream.get_player_stream_data.side_effect = error_class(message)
+
+        result = playback.player._get_video_stream_data()
+
+        assert result is False
+        playback.resolve.assert_called_once_with(7, False, playback.item)
+        playback.dialog.assert_called_once_with(playback.player._ctx.args.addon_name, f"String_{string_id}")
+
+    def test_success_releases_nothing(self, playback):
+        playback.stream.get_player_stream_data.return_value = MagicMock(stream_url="https://example.com/stream.mpd")
+
+        result = playback.player._get_video_stream_data()
+
+        assert result is True
+        playback.request.assert_not_called()
 
 
 class TestReadApi:

@@ -181,6 +181,9 @@ class TestFormatting:
     def test_format_short_episode_title(self):
         assert formatting.format_short_episode_title(7, "Short") == "07 - Short"
 
+    def test_format_short_episode_title_without_title(self):
+        assert formatting.format_short_episode_title(7, "") == "07"
+
     def test_convert_text_to_date(self):
         assert formatting.convert_text_to_date("2024-03-15") == datetime(2024, 3, 15)
 

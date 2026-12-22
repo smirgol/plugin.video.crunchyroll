@@ -162,7 +162,7 @@ def present_listable(listable, sync_playtime: bool = False) -> xbmcgui.ListItem:
         li.setProperty("IsPlayable", "true")
         position = 0
         if hasattr(listable, "playcount") and listable.playcount == 0:
-            if hasattr(listable, "playhead") and listable.playhead > 0:
+            if hasattr(listable, "playhead") and listable.playhead > 0 and listable.duration:
                 percent = int(listable.playhead / listable.duration * 100)
                 if 5 <= percent <= 90:
                     position = listable.playhead
