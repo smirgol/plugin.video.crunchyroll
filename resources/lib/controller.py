@@ -155,7 +155,7 @@ def show_queue(ctx):
         ctx,
         listables=_with_wanted_versions(get_listables_from_response(req.get("items"), args=ctx.args), ctx),
         is_folder=False,
-        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES,  # | view.OPT_SORT_EPISODES_EXPERIMENTAL
+        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | view.OPT_UNWATCHED_FIRST,
     )
 
     view.end_of_directory(ctx, "episodes", cache_to_disc=False)
@@ -262,6 +262,7 @@ def show_history(ctx):
 def show_resume_episodes(ctx):
     """shows episode to resume for watching animes"""
     items_per_page = 50
+    offset = ctx.args.get_arg("offset", 0, int)
 
     req = ctx.api.make_request(
         method="GET",
@@ -269,7 +270,7 @@ def show_resume_episodes(ctx):
         params={
             "n": items_per_page,
             "locale": ctx.args.subtitle,
-            "start": ctx.args.get_arg("offset", 0, int),
+            "start": offset,
         },
     )
 
@@ -282,15 +283,15 @@ def show_resume_episodes(ctx):
         ctx,
         listables=_with_wanted_versions(get_listables_from_response(req.get("data"), args=ctx.args), ctx),
         is_folder=False,
-        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES,
+        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | view.OPT_HIDE_WATCHED,
     )
 
     # pagination
-    items_left = req.get("total") - (ctx.args.get_arg("offset", 0, int) * items_per_page) - len(req.get("data"))
+    items_left = req.get("total") - offset - len(req.get("data"))
     if items_left > 0:
         add_next_page_item(
             ctx,
-            offset=ctx.args.get_arg("offset", 0, int) + items_per_page,
+            offset=offset + items_per_page,
             mode=ctx.args.get_arg("mode"),
         )
 
