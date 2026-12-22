@@ -28,6 +28,7 @@ import xbmcplugin
 
 from resources.lib.context import PluginContext
 from resources.lib.gui import SkipModalDialog, show_modal_dialog
+from resources.lib.kodi_compat import configure_widevine_dash
 from resources.lib.models.base import Object, PlayableItem
 from resources.lib.models.exceptions import CrunchyrollError, LoginError
 from resources.lib.utils.logging import crunchy_log, log, log_error_with_trace
@@ -193,23 +194,14 @@ class VideoPlayer(Object):
                 "x-cr-content-id": args.get_arg("episode_id"),
                 "x-cr-video-token": self._stream_data.token,
             }
-            license_config = {
-                "license_server_url": api.LICENSE_ENDPOINT,
-                "headers": urlencode(license_headers),
-                "post_data": "R{SSM}",
-                "response_data": "JBlicense",
-            }
-
             inputstream_config = {
                 "ssl_verify_peer": False,
             }
 
             item.setProperty("inputstream", "inputstream.adaptive")
-            item.setProperty("inputstream.adaptive.manifest_type", "mpd")
-            item.setProperty("inputstream.adaptive.license_type", "com.widevine.alpha")
+            configure_widevine_dash(item, api.LICENSE_ENDPOINT, license_headers)
             item.setProperty("inputstream.adaptive.stream_headers", urlencode(manifest_headers))
             item.setProperty("inputstream.adaptive.manifest_headers", urlencode(manifest_headers))
-            item.setProperty("inputstream.adaptive.license_key", "|".join(list(license_config.values())))
             item.setProperty("inputstream.adaptive.config", json.dumps(inputstream_config))
 
             # @todo: i think other meta data like description and images are still fetched from args.
