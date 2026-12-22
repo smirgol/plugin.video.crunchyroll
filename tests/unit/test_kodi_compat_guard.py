@@ -15,6 +15,7 @@ COMPAT_LAYER = RESOURCES_LIB / "kodi_compat"
         "inputstream.adaptive.license_type",
         "inputstream.adaptive.license_key",
         "inputstream.adaptive.manifest_type",
+        "inputstream.adaptive.drm",
     ],
 )
 def test_versioned_kodi_api_only_in_compat_layer(api_name):
