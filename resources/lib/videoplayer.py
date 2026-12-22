@@ -136,6 +136,8 @@ class VideoPlayer(Object):
         except (CrunchyrollError, requests.exceptions.RequestException) as e:
             log_error_with_trace("Failed to prepare stream info data", False)
             xbmcplugin.setResolvedUrl(int(args.argv[1]), False, item)
+            # the stream may already be open, but without stream data we have no token to release it later
+            self.clear_all_active_streams()
 
             # check for TOO_MANY_ACTIVE_STREAMS
             if "TOO_MANY_ACTIVE_STREAMS" in str(e):

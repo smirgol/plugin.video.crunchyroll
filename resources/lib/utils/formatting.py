@@ -41,7 +41,7 @@ def format_season_episode_title(season: int | None, episode: int | None, title: 
 
 
 def format_short_episode_title(episode_number: int, title: str) -> str:
-    return two_digits(episode_number) + " - " + title
+    return " - ".join(part for part in (two_digits(episode_number), title) if part)
 
 
 def two_digits(n: int) -> str:
