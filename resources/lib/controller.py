@@ -207,7 +207,7 @@ def search_anime(ctx):
     )
 
     # pagination
-    items_left = type_data.get("total") - (ctx.args.get_arg("offset", 0, int) * 50) - len(type_data.get("items"))
+    items_left = type_data.get("total") - ctx.args.get_arg("offset", 0, int) - len(type_data.get("items"))
     if items_left > 0:
         add_next_page_item(
             ctx,
