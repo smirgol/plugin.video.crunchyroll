@@ -26,17 +26,16 @@ from .api_data import (
 )
 from .filters import filter_series
 from .formatting import (
-    convert_text_to_date,
     format_long_episode_title,
     format_short_episode_title,
-    sort_episodes,
+    only_unwatched,
     two_digits,
+    unwatched_first,
 )
 from .images import get_img_from_static, get_img_from_struct, infer_img_from_id
 from .logging import crunchy_log, dump, log, log_error_with_trace, show_user_friendly_error
 
 __all__ = [
-    "convert_text_to_date",
     "crunchy_log",
     "dump",
     "filter_series",
@@ -53,7 +52,8 @@ __all__ = [
     "infer_img_from_id",
     "log",
     "log_error_with_trace",
+    "only_unwatched",
     "show_user_friendly_error",
-    "sort_episodes",
     "two_digits",
+    "unwatched_first",
 ]
