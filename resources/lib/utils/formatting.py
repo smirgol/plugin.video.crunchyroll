@@ -16,10 +16,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
-from ..models import EpisodeData, ListableItem, MovieData
-from . import logging
+from ..models import ListableItem
 
 
 def format_long_episode_title(
@@ -52,27 +49,17 @@ def two_digits(n: int) -> str:
     return str(n)
 
 
-def convert_text_to_date(date_str) -> datetime:
-    return datetime.strptime(date_str, "%Y-%m-%d")
+def _is_watched(listable: ListableItem) -> bool:
+    return getattr(listable, "playcount", None) == 1
 
 
-def sort_episodes(listables: list[ListableItem]) -> list[ListableItem]:
-    """Sort episodes list to move all unwatched episodes to top"""
+def unwatched_first(listables: list[ListableItem]) -> list[ListableItem]:
+    """Move all not yet watched entries to the top, keeping the given order inside both groups"""
 
-    watched = []
-    unwatched = []
+    return sorted(listables, key=_is_watched)
 
-    for listable in listables:
-        if not isinstance(listable, EpisodeData) and not isinstance(listable, MovieData):
-            logging.crunchy_log("Error sorting episodes. Not an episode nor movie")
-            continue
 
-        if listable.playcount == 1:
-            watched.append(listable)
-        else:
-            unwatched.append(listable)
+def only_unwatched(listables: list[ListableItem]) -> list[ListableItem]:
+    """Drop all watched entries, keeping the given order"""
 
-    watched.sort(key=lambda obj: convert_text_to_date(obj.aired), reverse=True)
-    unwatched.sort(key=lambda obj: convert_text_to_date(obj.aired), reverse=True)
-
-    return unwatched + watched
+    return [listable for listable in listables if not _is_watched(listable)]

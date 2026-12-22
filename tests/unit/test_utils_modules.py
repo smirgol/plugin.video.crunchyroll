@@ -5,11 +5,12 @@ Covers filters, formatting, images, and small api_data helpers.
 Tests import from the submodules to prove the split works.
 """
 
-from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+import resources.lib.utils as utils
 import resources.lib.utils.api_data as api_data
 import resources.lib.utils.filters as filters
 import resources.lib.utils.formatting as formatting
@@ -184,55 +185,102 @@ class TestFormatting:
     def test_format_short_episode_title_without_title(self):
         assert formatting.format_short_episode_title(7, "") == "07"
 
-    def test_convert_text_to_date(self):
-        assert formatting.convert_text_to_date("2024-03-15") == datetime(2024, 3, 15)
 
-    def test_sort_episodes_unwatched_first(self):
-        class FakeEp:
-            pass
+class TestUnwatchedFirst:
+    @staticmethod
+    def _entry(entry_id, playcount, aired="2024-01-01"):
+        return SimpleNamespace(id=entry_id, playcount=playcount, aired=aired)
 
-        ep1 = FakeEp()
-        ep1.id = "e1"
-        ep1.playcount = 0
-        ep1.aired = "2024-01-01"
+    def test_splits_stably_without_looking_at_dates(self):
+        items = [
+            self._entry("w1", 1, "2024-05-01"),
+            self._entry("u1", 0, "2020-01-01"),
+            self._entry("w2", 1, "2019-01-01"),
+            self._entry("u2", 0, "2024-03-01"),
+            self._entry("u3", 0, ""),
+            self._entry("w3", 1, "2024-09-01"),
+            self._entry("u4", 0, "2021-07-01"),
+        ]
 
-        ep2 = FakeEp()
-        ep2.id = "e2"
-        ep2.playcount = 1
-        ep2.aired = "2024-01-02"
+        result = formatting.unwatched_first(items)
 
-        ep3 = FakeEp()
-        ep3.id = "e3"
-        ep3.playcount = 0
-        ep3.aired = "2024-01-03"
+        assert [item.id for item in result] == ["u1", "u2", "u3", "u4", "w1", "w2", "w3"]
 
-        # sort_episodes checks for EpisodeData/MovieData; patch the check
-        with patch.object(formatting, "EpisodeData", FakeEp), patch.object(formatting, "MovieData", FakeEp):
-            sorted_items = formatting.sort_episodes([ep1, ep2, ep3])
+    def test_only_playcount_one_is_watched_and_nothing_is_dropped(self):
+        without_playcount = SimpleNamespace(id="none")
+        items = [
+            self._entry("watched", 1),
+            without_playcount,
+            self._entry("zero", 0),
+            self._entry("twice", 2),
+            self._entry("unset", None),
+        ]
 
-        assert [item.id for item in sorted_items] == ["e3", "e1", "e2"]
+        result = formatting.unwatched_first(items)
 
-    def test_sort_episodes_movies_are_accepted(self):
-        class FakeEp:
-            pass
+        assert [item.id for item in result] == ["none", "zero", "twice", "unset", "watched"]
 
-        class FakeMovie:
-            pass
+    def test_returns_new_list_and_keeps_input(self):
+        items = [self._entry("w", 1), self._entry("u", 0)]
+        original = list(items)
 
-        movie = FakeMovie()
-        movie.id = "m1"
-        movie.playcount = 0
-        movie.aired = "2024-02-01"
+        result = formatting.unwatched_first(items)
 
-        ep = FakeEp()
-        ep.id = "e1"
-        ep.playcount = 0
-        ep.aired = "2024-01-01"
+        assert result is not items
+        assert items == original
 
-        with patch.object(formatting, "EpisodeData", FakeEp), patch.object(formatting, "MovieData", FakeMovie):
-            sorted_items = formatting.sort_episodes([movie, ep])
+    @pytest.mark.parametrize("playcounts", [[], [0, 0], [1, 1]], ids=["empty", "all_unwatched", "all_watched"])
+    def test_single_group_is_unchanged(self, playcounts):
+        items = [self._entry(str(index), playcount) for index, playcount in enumerate(playcounts)]
 
-        assert {item.id for item in sorted_items} == {"m1", "e1"}
+        assert formatting.unwatched_first(items) == items
+
+    def test_is_reexported_and_replaces_the_date_sort(self):
+        assert utils.unwatched_first is formatting.unwatched_first
+        assert "unwatched_first" in utils.__all__
+        for removed in ("sort_episodes", "convert_text_to_date"):
+            assert not hasattr(formatting, removed)
+            assert not hasattr(utils, removed)
+            assert removed not in utils.__all__
+
+
+class TestOnlyUnwatched:
+    @staticmethod
+    def _entries():
+        return [
+            SimpleNamespace(id="watched_1", playcount=1),
+            SimpleNamespace(id="none"),
+            SimpleNamespace(id="zero", playcount=0),
+            SimpleNamespace(id="watched_2", playcount=1),
+            SimpleNamespace(id="twice", playcount=2),
+            SimpleNamespace(id="unset", playcount=None),
+        ]
+
+    def test_drops_only_playcount_one_and_keeps_order(self):
+        result = formatting.only_unwatched(self._entries())
+
+        assert [item.id for item in result] == ["none", "zero", "twice", "unset"]
+
+    def test_means_the_same_by_watched_as_unwatched_first(self):
+        items = self._entries()
+
+        result = formatting.only_unwatched(items)
+
+        assert formatting.unwatched_first(items)[: len(result)] == result
+
+    def test_returns_new_list_and_keeps_input(self):
+        items = [SimpleNamespace(id="u", playcount=0)]
+        original = list(items)
+
+        result = formatting.only_unwatched(items)
+
+        assert result == original
+        assert result is not items
+        assert items == original
+
+    def test_is_reexported(self):
+        assert utils.only_unwatched is formatting.only_unwatched
+        assert "only_unwatched" in utils.__all__
 
 
 class TestImages:

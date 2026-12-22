@@ -32,7 +32,7 @@ from resources.lib.models.content import EpisodeData, SeasonData, SeriesData
 from . import presentation, router
 from .context import PluginContext
 from .kodi_compat.video_info import apply_video_info
-from .utils.formatting import format_short_episode_title
+from .utils.formatting import format_short_episode_title, only_unwatched, unwatched_first
 from .utils.language import LanguagePreferences
 
 if TYPE_CHECKING:
@@ -153,7 +153,8 @@ OPT_CTX_WATCHLIST = 2  # add context menu to add item to watchlist
 OPT_CTX_SEASONS = 4  # add context menu to jump to series
 OPT_CTX_EPISODES = 8  # add context menu to jump to episodes
 OPT_NO_SEASON_TITLE = 16  # only show title of episode (with numbering)
-OPT_SORT_EPISODES_EXPERIMENTAL = 32  # sort un-viewed queue items to top
+OPT_UNWATCHED_FIRST = 32  # list not yet watched items before watched ones
+OPT_HIDE_WATCHED = 64  # do not list watched items
 
 
 async def complement_listables(listables: list[ListableItem], api: API, args: Args) -> dict[str, dict[str, Any]]:
@@ -312,10 +313,11 @@ def add_listables(
     complement_data = asyncio.run(complement_listables(listables, ctx.api, ctx.args))
     crunchy_log("add_listables: Finished to retrieve data async", addon=args.addon)
 
-    if options and options & OPT_SORT_EPISODES_EXPERIMENTAL:  # needs check for episodes
-        from .utils.formatting import sort_episodes
+    if options and options & OPT_UNWATCHED_FIRST:
+        listables = unwatched_first(listables)
 
-        listables = sort_episodes(listables)
+    if options and options & OPT_HIDE_WATCHED:
+        listables = only_unwatched(listables)
 
     # add listable items to kodi
     for listable in listables:
