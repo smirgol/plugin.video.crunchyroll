@@ -27,6 +27,7 @@ import xbmcgui
 
 from . import router
 from .kodi_compat.video_info import apply_video_info
+from .router import quote_value
 
 # keys allowed in xbmcgui.ListItem.setInfo("video", ...)
 KODI_INFO_TYPES = [
@@ -79,17 +80,6 @@ KODI_INFO_TYPES = [
     "mediatype",
     "dbid",
 ]
-
-
-def quote_value(value) -> str:
-    try:
-        from urllib import quote_plus
-    except ImportError:
-        from urllib.parse import quote_plus
-
-    if not isinstance(value, str):
-        value = str(value)
-    return quote_plus(value)
 
 
 # Those parameters will be bypassed to URL as additional query_parameters if found in build_url path_params
