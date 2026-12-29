@@ -23,7 +23,15 @@ import requests
 import xbmc
 
 from .auth import INDEX_ENDPOINT, PROFILE_ENDPOINT, PROFILES_LIST_ENDPOINT, AuthManager
-from .http_utils import CRUNCHYROLL_UA, default_request_headers, get_json_from_response
+from .http_utils import (
+    CRUNCHYROLL_UA,
+    default_request_headers,
+    get_json_from_response,
+    is_content_id,
+    prepare_delete,
+    reject_delete_redirect,
+    reject_watchlist_wipe,
+)
 from .models.account import AccountData, ProfileData
 from .models.exceptions import CrunchyrollError, LoginError
 from .utils.api_trace import is_trace_enabled, redact_params, redact_url, summarize_response
@@ -64,7 +72,7 @@ class API:
     WATCHLIST_LIST_ENDPOINT = "https://beta-api.crunchyroll.com/content/v1/{}/watchlist"
     # only v2 will allow removal of watchlist entries.
     # !!!! be super careful and always provide a content_id, or it will delete the whole playlist! *sighs* !!!!
-    # WATCHLIST_REMOVE_ENDPOINT = "https://beta-api.crunchyroll.com/content/v2/{}/watchlist/{}"
+    WATCHLIST_REMOVE_ENDPOINT = "https://beta-api.crunchyroll.com/content/v2/{}/watchlist/{}"
     WATCHLIST_V2_ENDPOINT = "https://www.crunchyroll.com/content/v2/{}/watchlist"
     PLAYHEADS_ENDPOINT = "https://www.crunchyroll.com/content/v2/{}/playheads"
     HISTORY_ENDPOINT = "https://beta-api.crunchyroll.com/content/v2/{}/watch-history"
@@ -81,6 +89,8 @@ class API:
     DEVICE_CODE_POLL_INTERVAL = 5  # seconds - initial polling interval
     DEVICE_CODE_MAX_INTERVAL = 30  # seconds - maximum polling interval with backoff
     DEVICE_CODE_TIMEOUT = 300  # seconds - device code expiration time (5 minutes)
+
+    ALREADY_IN_WATCHLIST_ERROR = "content.add_watchlist_item_v2.item_already_exists"
 
     LICENSE_ENDPOINT = "https://cr-license-proxy.prd.crunchyrollsvc.com/v1/license/widevine"
 
@@ -157,6 +167,61 @@ class API:
             is_retry=is_retry,
         )
 
+    def remove_from_watchlist(self, content_id: str) -> None:
+        """Remove a single entry from the watchlist.
+
+        Raises:
+            ValueError: For a content or account id that must not be sent
+            LoginError: For authentication and network errors
+            CrunchyrollError: For API errors
+        """
+        self._check_watchlist_ids(content_id)
+        response = self.make_scraper_request(
+            method="DELETE",
+            url=self.WATCHLIST_REMOVE_ENDPOINT.format(self.account_data.account_id, content_id),
+            auto_refresh=True,
+        )
+        if response and "error" in response:
+            raise CrunchyrollError(f"Failed to remove from watchlist: {response['error']}")
+
+    def add_to_watchlist(self, content_id: str, locale: str) -> bool:
+        """Add an entry to the watchlist. Returns False if it is already there.
+
+        Raises:
+            ValueError: For a content or account id that must not be sent
+            LoginError: For authentication and network errors
+            CrunchyrollError: For API errors
+        """
+        self._check_watchlist_ids(content_id)
+        try:
+            response = self.make_scraper_request(
+                method="POST",
+                url=self.WATCHLIST_V2_ENDPOINT.format(self.account_data.account_id),
+                json_data={"content_id": content_id},
+                params={
+                    "locale": locale,
+                    "preferred_audio_language": self.account_data.default_audio_language,
+                },
+                headers={"Content-Type": "application/json"},
+                auto_refresh=True,
+            )
+        except CrunchyrollError as e:
+            if self.ALREADY_IN_WATCHLIST_ERROR in str(e):
+                return False
+            raise
+
+        if response and "error" in response:
+            if self.ALREADY_IN_WATCHLIST_ERROR in str(response["error"]):
+                return False
+            raise CrunchyrollError(f"Failed to add to watchlist: {response['error']}")
+        return True
+
+    def _check_watchlist_ids(self, content_id: str) -> None:
+        if not is_content_id(content_id):
+            raise ValueError(f"Invalid content id: {content_id!r}")
+        if not self.account_data.account_id:
+            raise ValueError("No account id")
+
     def make_unauthenticated_request(
         self,
         method: str,
@@ -171,6 +236,7 @@ class API:
         Crunchyroll domain requests go through cloudscraper; other hosts use
         plain requests to avoid unnecessary challenge-solving overhead.
         """
+        reject_watchlist_wipe(method, url)
         use_scraper = any(host in url for host in ("crunchyroll.com", "crunchyrollsvc.com"))
         self._trace_request(method, url, params)
 
@@ -187,12 +253,14 @@ class API:
                 data=data,
                 json=json_data,
                 timeout=30,
+                **prepare_delete(method, scraper),
             )
         else:
             req = requests.Request(method, url, data=data, params=params, headers=headers, json=json_data)
             prepped = req.prepare()
-            r = self.http.send(prepped)
+            r = self.http.send(prepped, **prepare_delete(method))
 
+        reject_delete_redirect(method, r)
         return self._parse_traced_response(r)
 
     def _trace_request(self, method: str, url: str, params: dict | None) -> None:
@@ -249,6 +317,7 @@ class API:
             LoginError: For authentication errors
             CrunchyrollError: For API errors
         """
+        reject_watchlist_wipe(method, url)
         params = params or {}
         headers = headers or {}
 
@@ -314,6 +383,7 @@ class API:
                 data=data,
                 json=json_data,
                 timeout=timeout,
+                **prepare_delete(method, scraper),
             )
 
             crunchy_log(f"make_scraper_request response: HTTP {r.status_code}", xbmc.LOGDEBUG)
@@ -335,6 +405,7 @@ class API:
                     is_retry=True,
                 )
 
+            reject_delete_redirect(method, r)
             return self._parse_traced_response(r)
 
         except (LoginError, CrunchyrollError):

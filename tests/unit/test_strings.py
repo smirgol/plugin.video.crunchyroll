@@ -14,7 +14,7 @@ LANGUAGES = ["en_gb", "de_de", "es_es", "fr_fr", "pt_br"]
 def _entry(language, string_id):
     content = (LANGUAGE_DIR / f"resource.language.{language}" / "strings.po").read_text(encoding="utf-8")
     match = re.search(
-        rf'^msgctxt "#{string_id}"\nmsgid "(?P<msgid>[^"]*)"\nmsgstr "(?P<msgstr>[^"]*)"$',
+        rf'^msgctxt "#{string_id}"\nmsgid "(?P<msgid>(?:[^"\\]|\\.)*)"\nmsgstr "(?P<msgstr>(?:[^"\\]|\\.)*)"$',
         content,
         re.MULTILINE,
     )
@@ -140,3 +140,151 @@ def test_next_episode_string_ids_unique(language):
 
     for string_id in NEXT_EPISODE_IDS:
         assert content.count(f'msgctxt "#{string_id}"') == 1, f"#{string_id} not exactly once in {language}"
+
+
+# id: (English, German)
+WATCHLIST_STRINGS = {
+    30600: (
+        "Back up queue",
+        "Playlist sichern",
+    ),
+    30601: (
+        "Saves all entries of your queue to a file in the addon data folder.",
+        "Speichert alle Einträge deiner Playlist in einer Datei im Datenordner des Addons.",
+    ),
+    30602: (
+        "Restore queue",
+        "Playlist wiederherstellen",
+    ),
+    30603: (
+        "Adds entries missing from your queue from a backup. Nothing is removed.",
+        "Fügt fehlende Einträge aus einer Sicherung wieder zur Playlist hinzu. Es wird nichts entfernt.",
+    ),
+    30604: (
+        'Remove "%s" from queue?',
+        '"%s" von der Playlist entfernen?',
+    ),
+    30605: (
+        "Removed from queue",
+        "Von der Playlist entfernt",
+    ),
+    30606: (
+        "Could not remove entry from queue",
+        "Eintrag konnte nicht von der Playlist entfernt werden",
+    ),
+    30607: (
+        "Queue backup failed, nothing was removed",
+        "Sicherung der Playlist fehlgeschlagen, es wurde nichts entfernt",
+    ),
+    30608: (
+        "%d entries saved to %s",
+        "%d Einträge gespeichert in %s",
+    ),
+    30609: (
+        "Could not back up queue",
+        "Playlist konnte nicht gesichert werden",
+    ),
+    30610: (
+        "No backups found for this profile.",
+        "Keine Sicherungen für dieses Profil gefunden.",
+    ),
+    30611: (
+        "%d entries",
+        "%d Einträge",
+    ),
+    30612: (
+        "automatic",
+        "automatisch",
+    ),
+    30613: (
+        "No entries are missing from your queue.",
+        "In deiner Playlist fehlen keine Einträge.",
+    ),
+    30614: (
+        "Add %d missing entries to your queue? Nothing is removed.",
+        "%d fehlende Einträge zur Playlist hinzufügen? Es wird nichts entfernt.",
+    ),
+    30615: (
+        "Entry %d of %d",
+        "Eintrag %d von %d",
+    ),
+    30616: (
+        "Could not load queue",
+        "Playlist konnte nicht geladen werden",
+    ),
+    30617: (
+        "%d other entries are missing from your queue. "
+        'You can add them again in the developer options with "Restore queue".',
+        "In deiner Playlist fehlen %d weitere Einträge. "
+        'Du kannst sie in den Entwickleroptionen mit "Playlist wiederherstellen" wieder hinzufügen.',
+    ),
+    30618: (
+        "%d of %d entries restored",
+        "%d von %d Einträgen wiederhergestellt",
+    ),
+    30619: (
+        "Could not read backups",
+        "Sicherungen konnten nicht gelesen werden",
+    ),
+    30620: (
+        "Your queue could not be checked after the removal. Please see if entries are missing. "
+        'You can add them again in the developer options with "Restore queue".',
+        "Deine Playlist konnte nach dem Entfernen nicht geprüft werden. Bitte sieh nach, ob Einträge fehlen. "
+        'Du kannst sie in den Entwickleroptionen mit "Playlist wiederherstellen" wieder hinzufügen.',
+    ),
+    30621: (
+        "Several entries in a row could not be added. Continue with the next ones?",
+        "Mehrere Einträge hintereinander konnten nicht hinzugefügt werden. Mit den nächsten weitermachen?",
+    ),
+}
+WATCHLIST_PAIRS = [(language, string_id) for language in LANGUAGES for string_id in sorted(WATCHLIST_STRINGS)]
+
+
+def _texts(language, string_id):
+    entry = _entry(language, string_id)
+    assert entry is not None, f"#{string_id} missing in {language}"
+    return [entry.group(name).replace('\\"', '"') for name in ("msgid", "msgstr")]
+
+
+@pytest.mark.parametrize(("language", "string_id"), WATCHLIST_PAIRS)
+def test_watchlist_strings_present_once_and_translated(language, string_id):
+    english, german = WATCHLIST_STRINGS[string_id]
+
+    msgid, msgstr = _texts(language, string_id)
+
+    assert msgid == english
+    if language == "en_gb":
+        assert msgstr == english
+    elif language == "de_de":
+        assert msgstr == german
+    else:
+        assert msgstr.strip()
+        assert msgstr != english
+    content = (LANGUAGE_DIR / f"resource.language.{language}" / "strings.po").read_text(encoding="utf-8")
+    assert content.count(f'msgctxt "#{string_id}"') == 1
+
+
+@pytest.mark.parametrize(("language", "string_id"), WATCHLIST_PAIRS)
+def test_watchlist_strings_keep_the_placeholders(language, string_id):
+    """The texts are filled with %, so another number, order or kind of placeholders would raise at runtime."""
+    english, _ = WATCHLIST_STRINGS[string_id]
+
+    _, msgstr = _texts(language, string_id)
+
+    assert re.findall("%.?", msgstr) == re.findall("%.?", english)
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        (
+            "es_es",
+            "Añade a tu cola, a partir de una copia de seguridad, las entradas que faltan. No se elimina nada.",
+        ),
+        ("pt_br", "Adiciona à sua fila, a partir de um backup, os itens que faltam. Nada é removido."),
+    ],
+)
+def test_restore_help_cannot_be_read_as_missing_since_the_backup(language, expected):
+    _, msgstr = _texts(language, 30603)
+
+    assert msgstr == expected
