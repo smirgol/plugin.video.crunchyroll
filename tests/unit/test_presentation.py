@@ -5,7 +5,7 @@ The presentation layer is intentionally free of the G singleton, so these
 exercise pure functions.
 """
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -83,6 +83,14 @@ class TestMakeInfoLabel:
 
 
 class TestPresentListable:
+    @pytest.fixture(autouse=True)
+    def list_item(self, monkeypatch):
+        """ListItem as on Kodi 19: its video info tag has no setters."""
+        item = MagicMock()
+        item.getVideoInfoTag.return_value = MagicMock(spec=[])
+        monkeypatch.setattr(presentation.xbmcgui, "ListItem", MagicMock(return_value=item))
+        return item
+
     def test_sets_label_and_info(self):
         listable = FakeListable()
         li = presentation.present_listable(listable)
@@ -91,12 +99,36 @@ class TestPresentListable:
         args, kwargs = li.setInfo.call_args
         assert args[0] == "video"
         assert args[1]["title"] == "Item"
+        li.setProperty.assert_not_called()
 
     def test_playable_sets_properties(self):
         listable = FakePlayable()
         li = presentation.present_listable(listable)
         li.setProperty.assert_any_call("IsPlayable", "true")
         li.setProperty.assert_any_call("TotalTime", "1200.0")
+
+    @pytest.mark.parametrize(
+        "playhead,playcount,resume_time",
+        [
+            (600, 0, "600.0"),
+            (60, 0, "60.0"),
+            (1080, 0, "1080.0"),
+            (0, 0, None),
+            (59, 0, None),
+            (1100, 0, None),
+            (600, 1, None),
+        ],
+    )
+    def test_resume_properties(self, playhead, playcount, resume_time):
+        listable = FakePlayable()
+        listable.playhead = playhead
+        listable.playcount = playcount
+
+        li = presentation.present_listable(listable)
+
+        properties = {c.args[0]: c.args[1] for c in li.setProperty.call_args_list}
+        assert properties["TotalTime"] == "1200.0"
+        assert properties.get("ResumeTime") == resume_time
 
     def test_sync_playtime_applies_playcount(self):
         listable = FakePlayable()

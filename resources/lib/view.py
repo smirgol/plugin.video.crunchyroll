@@ -31,7 +31,8 @@ from resources.lib.models.content import EpisodeData, SeasonData, SeriesData
 
 from . import presentation, router
 from .context import PluginContext
-from .utils.formatting import format_short_episode_title
+from .kodi_compat.video_info import apply_video_info
+from .utils.formatting import format_short_episode_title, only_unwatched, unwatched_first
 from .utils.language import LanguagePreferences
 
 if TYPE_CHECKING:
@@ -67,7 +68,6 @@ def add_item(
     info=None,
     is_folder=True,
     total_items=0,
-    mediatype="video",
     callbacks: list[Callable[[xbmcgui.ListItem], None]] | None = None,
 ):
     """Add item to directory listing.
@@ -96,11 +96,11 @@ def add_item(
     if is_folder:
         # directory
         info_labels["mediatype"] = "tvshow"
-        li.setInfo(mediatype, info_labels)
+        apply_video_info(li, info_labels)
     else:
         # playable video
         info_labels["mediatype"] = "episode"
-        li.setInfo(mediatype, info_labels)
+        apply_video_info(li, info_labels)
         li.setProperty("IsPlayable", "true")
 
         # add context menu to jump to seasons xor episodes
@@ -153,7 +153,9 @@ OPT_CTX_WATCHLIST = 2  # add context menu to add item to watchlist
 OPT_CTX_SEASONS = 4  # add context menu to jump to series
 OPT_CTX_EPISODES = 8  # add context menu to jump to episodes
 OPT_NO_SEASON_TITLE = 16  # only show title of episode (with numbering)
-OPT_SORT_EPISODES_EXPERIMENTAL = 32  # sort un-viewed queue items to top
+OPT_UNWATCHED_FIRST = 32  # list not yet watched items before watched ones
+OPT_HIDE_WATCHED = 64  # do not list watched items
+OPT_CTX_REMOVE_WATCHLIST = 128  # add context menu to remove the series from watchlist
 
 
 async def complement_listables(listables: list[ListableItem], api: API, args: Args) -> dict[str, dict[str, Any]]:
@@ -312,10 +314,11 @@ def add_listables(
     complement_data = asyncio.run(complement_listables(listables, ctx.api, ctx.args))
     crunchy_log("add_listables: Finished to retrieve data async", addon=args.addon)
 
-    if options and options & OPT_SORT_EPISODES_EXPERIMENTAL:  # needs check for episodes
-        from .utils.formatting import sort_episodes
+    if options and options & OPT_UNWATCHED_FIRST:
+        listables = unwatched_first(listables)
 
-        listables = sort_episodes(listables)
+    if options and options & OPT_HIDE_WATCHED:
+        listables = only_unwatched(listables)
 
     # add listable items to kodi
     for listable in listables:
@@ -362,9 +365,17 @@ def add_listables(
             route = args.addonurl + router.create_path_from_route(route_name, route_params)
             cm.append((args.addon.getLocalizedString(30046), f"Container.Update({route})"))
 
+        if options & OPT_CTX_REMOVE_WATCHLIST and getattr(listable, "series_id", None):
+            cm.append(
+                (
+                    args.addon.getLocalizedString(30068),
+                    f"RunPlugin({args.argv[0]}?mode=remove_from_queue&content_id={listable.series_id})",
+                )
+            )
+
         if options & OPT_NO_SEASON_TITLE and isinstance(listable, EpisodeData):
-            list_item.setInfo(
-                "video", {"title": format_short_episode_title(listable.episode, listable.title_unformatted)}
+            apply_video_info(
+                list_item, {"title": format_short_episode_title(listable.episode, listable.title_unformatted)}
             )
 
         if len(cm) > 0:

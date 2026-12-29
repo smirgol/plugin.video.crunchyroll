@@ -487,3 +487,92 @@ msgctxt "#30507"
 msgid "Ask if still watching after automatic episodes (0 = off)"
 msgstr "Demander si vous regardez toujours après des épisodes automatiques (0 = désactivé)"
 
+# Watchlist
+
+msgctxt "#30600"
+msgid "Back up queue"
+msgstr "Sauvegarder la file d'attente"
+
+msgctxt "#30601"
+msgid "Saves all entries of your queue to a file in the addon data folder."
+msgstr "Enregistre toutes les entrées de votre file d'attente dans un fichier du dossier de données de l'addon."
+
+msgctxt "#30602"
+msgid "Restore queue"
+msgstr "Restaurer la file d'attente"
+
+msgctxt "#30603"
+msgid "Adds entries missing from your queue from a backup. Nothing is removed."
+msgstr "Ajoute à votre file d'attente les entrées manquantes à partir d'une sauvegarde. Rien n'est supprimé."
+
+msgctxt "#30604"
+msgid "Remove \"%s\" from queue?"
+msgstr "Supprimer \"%s\" de la file d'attente ?"
+
+msgctxt "#30605"
+msgid "Removed from queue"
+msgstr "Supprimé de la file d'attente"
+
+msgctxt "#30606"
+msgid "Could not remove entry from queue"
+msgstr "Impossible de supprimer l'entrée de la file d'attente"
+
+msgctxt "#30607"
+msgid "Queue backup failed, nothing was removed"
+msgstr "Échec de la sauvegarde de la file d'attente, rien n'a été supprimé"
+
+msgctxt "#30608"
+msgid "%d entries saved to %s"
+msgstr "%d entrées enregistrées dans %s"
+
+msgctxt "#30609"
+msgid "Could not back up queue"
+msgstr "Impossible de sauvegarder la file d'attente"
+
+msgctxt "#30610"
+msgid "No backups found for this profile."
+msgstr "Aucune sauvegarde trouvée pour ce profil."
+
+msgctxt "#30611"
+msgid "%d entries"
+msgstr "%d entrées"
+
+msgctxt "#30612"
+msgid "automatic"
+msgstr "automatique"
+
+msgctxt "#30613"
+msgid "No entries are missing from your queue."
+msgstr "Aucune entrée ne manque dans votre file d'attente."
+
+msgctxt "#30614"
+msgid "Add %d missing entries to your queue? Nothing is removed."
+msgstr "Ajouter les %d entrées manquantes à votre file d'attente ? Rien n'est supprimé."
+
+msgctxt "#30615"
+msgid "Entry %d of %d"
+msgstr "Entrée %d sur %d"
+
+msgctxt "#30616"
+msgid "Could not load queue"
+msgstr "Impossible de charger la file d'attente"
+
+msgctxt "#30617"
+msgid "%d other entries are missing from your queue. You can add them again in the developer options with \"Restore queue\"."
+msgstr "%d autres entrées manquent dans votre file d'attente. Vous pouvez les ajouter à nouveau dans les options de développeur avec \"Restaurer la file d'attente\"."
+
+msgctxt "#30618"
+msgid "%d of %d entries restored"
+msgstr "%d entrées sur %d restaurées"
+
+msgctxt "#30619"
+msgid "Could not read backups"
+msgstr "Impossible de lire les sauvegardes"
+
+msgctxt "#30620"
+msgid "Your queue could not be checked after the removal. Please see if entries are missing. You can add them again in the developer options with \"Restore queue\"."
+msgstr "Votre file d'attente n'a pas pu être vérifiée après la suppression. Veuillez regarder s'il manque des entrées. Vous pouvez les ajouter à nouveau dans les options de développeur avec \"Restaurer la file d'attente\"."
+
+msgctxt "#30621"
+msgid "Several entries in a row could not be added. Continue with the next ones?"
+msgstr "Plusieurs entrées à la suite n'ont pas pu être ajoutées. Continuer avec les suivantes ?"

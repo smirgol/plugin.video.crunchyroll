@@ -145,20 +145,16 @@ class VideoStream(Object):
         # start async requests and fetch results
         results = await asyncio.gather(t_stream_data, t_skip_events_data, t_playheads, t_item_data)
 
-        playable_item = (
-            get_listables_from_response(
-                [results[3].get(self._ctx.args.get_arg("episode_id"))],
-                args=self._ctx.args,
-            )
-            if results[3]
-            else None
-        )
+        item_data = results[3].get(self._ctx.args.get_arg("episode_id"))
+        playable_items = get_listables_from_response([item_data], args=self._ctx.args) if item_data else []
+        if not playable_items:
+            raise CrunchyrollError("Failed to load episode data")
 
         return {
             "stream_data": results[0] or {},
             "skip_events_data": results[1] or {},
             "playheads_data": results[2] or {},
-            "playable_item": playable_item[0] if playable_item else None,
+            "playable_item": playable_items[0],
             "playable_item_parent": None,
             # get_listables_from_response([results[4]])[0] if results[4] else None
         }

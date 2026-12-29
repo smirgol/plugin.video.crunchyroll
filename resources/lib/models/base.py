@@ -150,7 +150,7 @@ class ListableItem(Object):
         if not isinstance(self, (EpisodeData, MovieData)):
             return
 
-        self.playhead = playhead_data.get("playhead")
+        self.playhead = playhead_data.get("playhead") or 0
         if playhead_data.get("fully_watched"):
             self.playcount = 1
         else:
@@ -165,6 +165,9 @@ class PlayableItem(ListableItem):
         self.playhead: int = 0
         self.duration: int = 0
         self.playcount: int = 0
+
+    def recalc_playcount(self):
+        self.playcount = 1 if self.duration and int(self.playhead / self.duration * 100) > 90 else 0
 
     @abstractmethod
     def get_info(self) -> dict:

@@ -26,6 +26,8 @@ from __future__ import annotations
 import xbmcgui
 
 from . import router
+from .kodi_compat.video_info import apply_video_info
+from .router import quote_value
 
 # keys allowed in xbmcgui.ListItem.setInfo("video", ...)
 KODI_INFO_TYPES = [
@@ -78,17 +80,6 @@ KODI_INFO_TYPES = [
     "mediatype",
     "dbid",
 ]
-
-
-def quote_value(value) -> str:
-    try:
-        from urllib import quote_plus
-    except ImportError:
-        from urllib.parse import quote_plus
-
-    if not isinstance(value, str):
-        value = str(value)
-    return quote_plus(value)
 
 
 # Those parameters will be bypassed to URL as additional query_parameters if found in build_url path_params
@@ -156,16 +147,18 @@ def present_listable(listable, sync_playtime: bool = False) -> xbmcgui.ListItem:
     li = xbmcgui.ListItem()
     li.setLabel(listable.title)
 
+    resume = None
     if hasattr(listable, "duration"):
         li.setProperty("IsPlayable", "true")
-        li.setProperty("TotalTime", str(float(listable.duration)))
+        position = 0
         if hasattr(listable, "playcount") and listable.playcount == 0:
-            if hasattr(listable, "playhead") and listable.playhead > 0:
-                resume = int(listable.playhead / listable.duration * 100)
-                if 5 <= resume <= 90:
-                    li.setProperty("ResumeTime", str(float(listable.playhead)))
+            if hasattr(listable, "playhead") and listable.playhead > 0 and listable.duration:
+                percent = int(listable.playhead / listable.duration * 100)
+                if 5 <= percent <= 90:
+                    position = listable.playhead
+        resume = (position, listable.duration)
 
-    li.setInfo("video", list_info)
+    apply_video_info(li, list_info, resume=resume)
 
     artworks = {}
     if listable.thumb is not None:

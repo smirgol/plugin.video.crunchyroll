@@ -4,13 +4,19 @@ Unit tests for resources.lib.router.
 The season_view_audio route carries the audio locale of the chosen season version
 from the seasons list to view_episodes. The season_view_wanted route carries an episode's own
 season and audio to the click-time resolver of the wanted season version (decision 7.8).
+
+The search_with_offset route carries the search term to the next search page. Values are encoded so that
+models.args.Args, which decodes them with unquote_plus, gets the original value back.
 """
 
 import copy
 import json
 from pathlib import Path
+from urllib.parse import unquote_plus
 
-from resources.lib import router
+import pytest
+
+from resources.lib import presentation, router
 from resources.lib.models.content import SeasonData
 
 SERIES_ID = "GQWH0M1J3"
@@ -112,3 +118,102 @@ class TestBuildPathFromSeasonData:
         assert params["current_route"] == "season_view_wanted"
         assert params["mode"] == "season_wanted"
         assert {key: params[key] for key in args} == args
+
+
+class TestSearchRoutes:
+    def test_search_with_offset_route_resolves(self):
+        params = router.extract_url_params("/menu/search/search/frieren/offset/50")
+
+        assert params == {
+            "mode": "search",
+            "search": "frieren",
+            "offset": "50",
+            "current_route": "search_with_offset",
+        }
+
+    def test_search_args_build_search_with_offset_path(self):
+        path = router.build_path({"mode": "search", "search": "frieren", "offset": 50})
+
+        assert path == "/menu/search/search/frieren/offset/50"
+
+    def test_first_search_page_url_still_resolves(self):
+        params = router.extract_url_params("/menu/search")
+
+        assert params == {"mode": "search", "current_route": "main_submenu"}
+
+    def test_old_search_offset_url_still_resolves(self):
+        params = router.extract_url_params("/menu/search/offset/50")
+
+        assert params == {"mode": "search", "offset": "50", "current_route": "main_submenu_with_offset"}
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["one piece", "Fate/Zero", "C++", "100%", "Re:Zero & more?", "Übel Blatt", "進撃の巨人", "{offset}"],
+    ids=["space", "slash", "plus", "percent", "reserved", "umlaut", "japanese", "placeholder"],
+)
+def test_path_values_are_encoded_for_args(value):
+    path = router.create_path_from_route("genre_submenu_with_offset", {"mode": "genre", "genre": value, "offset": 50})
+
+    assert path == f"/menu/genre/{presentation.quote_value(value)}/offset/50"
+    params = router.extract_url_params(path)
+    assert unquote_plus(params["genre"]) == value
+
+
+@pytest.mark.parametrize(
+    ("route_name", "args", "expected"),
+    [
+        (
+            "video_episode_play",
+            {"series_id": "GQWH0M1J3", "episode_id": "GE00380136JAJP", "stream_id": "GE00380136JAJPV"},
+            "/video/GQWH0M1J3/GE00380136JAJP/GE00380136JAJPV",
+        ),
+        ("video_movie_play", {"episode_id": "G62PEZ2E6", "stream_id": "G9DUE0QZ1"}, "/video/G62PEZ2E6/G9DUE0QZ1"),
+        ("series_view", {"series_id": "GQWH0M1J3"}, "/series/GQWH0M1J3"),
+        (
+            "season_view_audio",
+            {"series_id": "GQWH0M1J3", "season_id": "GY19CPGQ9", "audio_locale": "es-419"},
+            "/series/GQWH0M1J3/GY19CPGQ9/audio/es-419",
+        ),
+        ("crunchylist_view", {"crunchylists_item_id": "a1b2-c3_d4"}, "/crunchylist/a1b2-c3_d4"),
+        ("profiles_view", {"mode": "profiles_list"}, "/profiles/profiles_list"),
+    ],
+    ids=["video_episode", "video_movie", "series", "season_audio", "crunchylist", "profiles"],
+)
+def test_existing_paths_are_unchanged(route_name, args, expected):
+    assert router.create_path_from_route(route_name, args) == expected
+
+
+@pytest.mark.parametrize(
+    ("current_url", "next_item", "expected"),
+    [
+        (
+            "/menu/genre/anime/category/action",
+            {"offset": 50, "mode": "genre", "category_filter": "action"},
+            "/menu/genre/anime/category/action/offset/50",
+        ),
+        (
+            "/menu/popular/anime/category/popularity/offset/50",
+            {"offset": 100, "mode": "popular", "category_filter": "popularity"},
+            "/menu/popular/anime/category/popularity/offset/100",
+        ),
+        (
+            "/menu/newest/drama/category/newly_added",
+            {"offset": 50, "mode": "newest", "category_filter": "newly_added"},
+            "/menu/newest/drama/category/newly_added/offset/50",
+        ),
+        (
+            "/menu/season/anime/season/winter-2024",
+            {"offset": 50, "mode": "season"},
+            "/menu/season/anime/season/winter-2024/offset/50",
+        ),
+        ("/menu/history", {"offset": 2, "mode": "history"}, "/menu/history/offset/2"),
+        ("/menu/resume/offset/50", {"offset": 100, "mode": "resume"}, "/menu/resume/offset/100"),
+    ],
+    ids=["genre_category", "popular", "newest", "season", "history", "resume"],
+)
+def test_next_page_path_of_other_lists_is_unchanged(current_url, next_item, expected):
+    """view.add_item builds the URL from the current URL args, overwritten by the item's own values."""
+    path_params = {**router.extract_url_params(current_url), **next_item}
+
+    assert router.build_path(path_params) == expected

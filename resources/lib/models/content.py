@@ -151,14 +151,14 @@ class EpisodeData(PlayableItem):
         meta = panel.get("episode_metadata") or panel
 
         self.id = panel.get("id")
-        self.title_unformatted: str = panel.get("title")
+        self.title_unformatted: str = panel.get("title") or ""
         self.tvshowtitle: str = meta.get("series_title", "")
-        self.duration: int = int(meta.get("duration_ms", 0) / 1000)
-        self.playhead: int = data.get("playhead", 0)
+        self.duration: int = int((meta.get("duration_ms") or 0) / 1000)
+        self.playhead: int = data.get("playhead") or 0
         self.season: int | None = meta.get("season_number", 1)
         self.episode: int | None = meta.get("episode_number", 1)
         self.title: str = utils.format_long_episode_title(
-            self.tvshowtitle, self.season, self.episode, self.title_unformatted or ""
+            self.tvshowtitle, self.season, self.episode, self.title_unformatted
         )
         self.episode_id: str | None = panel.get("id")
         self.season_id: str | None = meta.get("season_id")
@@ -198,10 +198,6 @@ class EpisodeData(PlayableItem):
         self.playhead = 0
         self.playcount = 0
 
-    def recalc_playcount(self):
-        if self.playhead is not None and self.duration is not None:
-            self.playcount = 1 if (int(self.playhead / self.duration * 100)) > 90 else 0
-
     def get_info(self) -> dict:
         return {
             "title": self.title,
@@ -238,10 +234,10 @@ class MovieData(PlayableItem):
 
         self.id = panel.get("id")
         self.title: str = meta.get("movie_listing_title", "")
-        self.title_unformatted: str = meta.get("movie_listing_title", "")
+        self.title_unformatted: str = meta.get("movie_listing_title") or ""
         self.tvshowtitle: str = meta.get("movie_listing_title", "")
-        self.duration: int = int(meta.get("duration_ms", 0) / 1000)
-        self.playhead: int = data.get("playhead", 0)
+        self.duration: int = int((meta.get("duration_ms") or 0) / 1000)
+        self.playhead: int = data.get("playhead") or 0
         self.season: int = 1
         self.episode: int = 1
         self.episode_id: str | None = panel.get("id")
@@ -270,10 +266,6 @@ class MovieData(PlayableItem):
         self.stream_id: str | None = utils.get_stream_id_from_item(panel)
 
         self.recalc_playcount()
-
-    def recalc_playcount(self):
-        if self.playhead is not None and self.duration is not None:
-            self.playcount = 1 if (int(self.playhead / self.duration * 100)) > 90 else 0
 
     def get_info(self) -> dict:
         return {

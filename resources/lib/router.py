@@ -17,6 +17,9 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import quote_plus
+
+PARAMETER_PATTERN = re.compile(r"\{([^}]+)}")
 
 # A URL is formatted with {parameters}, each parameter are passed to controller args.
 # The "mode" option will be passed to args if set.
@@ -26,6 +29,9 @@ plugin_routes: dict = {
     },
     "main_submenu_with_offset": {
         "url": "/menu/{mode}/offset/{offset}",
+    },
+    "search_with_offset": {
+        "url": "/menu/{mode}/search/{search}/offset/{offset}",
     },
     "genre_submenu": {
         "url": "/menu/{mode}/{genre}",
@@ -160,12 +166,16 @@ def create_path_from_route(route_name: str, args: dict) -> str | None:
     route = plugin_routes.get(route_name)
     if not route:
         return None
-    result = route.get("url")
     # Replace each {parameter} by its value from args
-    pattern_params = extract_params_from_pattern(result)
-    for param in pattern_params:
-        result = result.replace(f"{{{param}}}", str(args.get(param)))
-    return result
+    return PARAMETER_PATTERN.sub(lambda match: quote_value(args.get(match.group(1))), route.get("url"))
+
+
+def quote_value(value) -> str:
+    """
+    Encode a value for use in a plugin URL. Counterpart of the unquote_plus in models.args.Args.
+    """
+
+    return quote_plus(str(value))
 
 
 def filter_routes_by_mode(searching_mode: str) -> dict:
@@ -190,7 +200,7 @@ def filter_routes_by_mode(searching_mode: str) -> dict:
 
 
 def extract_params_from_pattern(pattern: str) -> list:
-    return re.findall(r"\{([^}]+)}", pattern)
+    return PARAMETER_PATTERN.findall(pattern)
 
 
 def check_args_contains_params(args: dict, params: list) -> bool:

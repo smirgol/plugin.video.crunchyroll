@@ -27,6 +27,8 @@ This is a fork of the original repository by MrKrabat: https://github.com/MrKrab
 - [x] View all episodes of and season/arc
 - [x] Context menu "Goto series" and "Goto season"
 - [x] Add anime to your queue/playlist
+- [x] Remove anime from your queue/playlist, with an automatic backup before each removal
+- [x] Back up and restore your queue/playlist (developer options)
 - [x] Display various information
 - [x] Watch videos with premium subscription
 - [x] Synchronizes playback stats with Crunchyroll
@@ -40,7 +42,6 @@ This is a fork of the original repository by MrKrabat: https://github.com/MrKrab
 ### What it currently can't do:
 
 - [ ] View random anime
-- [ ] Remove anime from your queue/playlist
 - [ ] Browse all featured anime
 - [ ] Browse all new anime
 - [ ] Mark as watched from context menu and sync that to crunchyroll
