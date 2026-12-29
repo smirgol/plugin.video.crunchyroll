@@ -1,5 +1,6 @@
 """Unit tests for login-error handling and the re-auth entry in resources.lib.crunchyroll.main."""
 
+import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -133,3 +134,39 @@ def test_main_network_failure_renders_plain_failed_item():
     _result, mock_view, _check_mode = _run_main(None, api)
 
     assert mock_view.add_item.call_args[0][1] == {"title": "String_30060"}
+
+
+@pytest.mark.parametrize(
+    ("mode", "dialog", "text_id"),
+    [
+        pytest.param("remove_from_queue", "notification", 30606, id="remove"),
+        pytest.param("backup_watchlist", "notification", 30609, id="backup"),
+        pytest.param("restore_watchlist", "ok", 30610, id="restore"),
+    ],
+)
+def test_main_started_without_handle_reaches_the_watchlist_action(monkeypatch, mode, dialog, text_id):
+    """RunPlugin starts the addon with handle -1. Each action is recognised by its text for having nothing to do."""
+    addon = MagicMock()
+    addon.getSetting.side_effect = lambda key: {"subtitle_language": "de-DE"}.get(key, "")
+    addon.getLocalizedString.side_effect = lambda string_id: f"String_{string_id}"
+    addon.getAddonInfo.side_effect = lambda name: f"{name}/"
+    dialogs = MagicMock()
+    set_content = MagicMock()
+    monkeypatch.setattr(sys.modules["xbmcaddon"], "Addon", lambda *args, **kwargs: addon)
+    monkeypatch.setattr(sys.modules["xbmcgui"], "Dialog", dialogs)
+    monkeypatch.setattr(sys.modules["xbmcplugin"], "setContent", set_content)
+    monkeypatch.setattr(sys.modules["xbmcvfs"], "exists", lambda path: False)
+    monkeypatch.setattr(sys.modules["xbmcvfs"], "translatePath", lambda path: path)
+    api = _api()
+    api.make_request.return_value = None
+
+    with patch("resources.lib.crunchyroll.API", return_value=api):
+        result = crunchyroll.main(["plugin://plugin.video.crunchyroll/", "-1", f"?mode={mode}"])
+
+    assert result is False
+    set_content.assert_called_once_with(-1, "tvshows")
+    shown = getattr(dialogs.return_value, dialog)
+    shown.assert_called_once()
+    assert f"String_{text_id}" in shown.call_args.args
+    api.remove_from_watchlist.assert_not_called()
+    api.add_to_watchlist.assert_not_called()

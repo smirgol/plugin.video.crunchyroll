@@ -189,6 +189,16 @@
                     <default>false</default>
                     <control type="toggle"/>
                 </setting>
+                <setting id="backup_watchlist" type="action" label="30600" help="30601">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.crunchyroll/?mode=backup_watchlist)</data>
+                    <control type="button" format="action"/>
+                </setting>
+                <setting id="restore_watchlist" type="action" label="30602" help="30603">
+                    <level>0</level>
+                    <data>RunPlugin(plugin://plugin.video.crunchyroll/?mode=restore_watchlist)</data>
+                    <control type="button" format="action"/>
+                </setting>
                 <setting id="delete_account_data" type="action" label="30242" help="30243">
                     <level>0</level>
                     <data>RunPlugin(plugin://plugin.video.crunchyroll/?mode=delete_account_data)</data>

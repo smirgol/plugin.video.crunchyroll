@@ -32,6 +32,7 @@ import xbmcplugin
 
 from . import controller
 from .utils.logging import crunchy_log
+from .watchlist import actions as watchlist_actions
 
 # Disabled modes that were once exposed in the menu but have no backend support
 # at the moment. Kept here so they do not accidentally get re-registered.
@@ -40,7 +41,6 @@ DEPRECATED_MODES = [
     "featured",
     "simulcast",
     "updated",
-    "remove_from_queue",
 ]
 
 
@@ -133,6 +133,9 @@ MODE_REGISTRY = {
     "episodes": controller.view_episodes,
     "videoplay": controller.start_playback,
     "add_to_queue": controller.add_to_queue,
+    "remove_from_queue": watchlist_actions.remove_from_queue,
+    "backup_watchlist": watchlist_actions.backup_watchlist,
+    "restore_watchlist": watchlist_actions.restore_watchlist,
     "crunchylists_lists": controller.crunchylists_lists,
     "crunchylists_item": controller.crunchylists_item,
     "profiles_list": controller.show_profiles,

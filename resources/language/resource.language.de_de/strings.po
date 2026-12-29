@@ -489,3 +489,92 @@ msgctxt "#30507"
 msgid "Ask if still watching after automatic episodes (0 = off)"
 msgstr "Nach automatischen Folgen nachfragen, ob du noch schaust (0 = aus)"
 
+# Watchlist
+
+msgctxt "#30600"
+msgid "Back up queue"
+msgstr "Playlist sichern"
+
+msgctxt "#30601"
+msgid "Saves all entries of your queue to a file in the addon data folder."
+msgstr "Speichert alle Einträge deiner Playlist in einer Datei im Datenordner des Addons."
+
+msgctxt "#30602"
+msgid "Restore queue"
+msgstr "Playlist wiederherstellen"
+
+msgctxt "#30603"
+msgid "Adds entries missing from your queue from a backup. Nothing is removed."
+msgstr "Fügt fehlende Einträge aus einer Sicherung wieder zur Playlist hinzu. Es wird nichts entfernt."
+
+msgctxt "#30604"
+msgid "Remove \"%s\" from queue?"
+msgstr "\"%s\" von der Playlist entfernen?"
+
+msgctxt "#30605"
+msgid "Removed from queue"
+msgstr "Von der Playlist entfernt"
+
+msgctxt "#30606"
+msgid "Could not remove entry from queue"
+msgstr "Eintrag konnte nicht von der Playlist entfernt werden"
+
+msgctxt "#30607"
+msgid "Queue backup failed, nothing was removed"
+msgstr "Sicherung der Playlist fehlgeschlagen, es wurde nichts entfernt"
+
+msgctxt "#30608"
+msgid "%d entries saved to %s"
+msgstr "%d Einträge gespeichert in %s"
+
+msgctxt "#30609"
+msgid "Could not back up queue"
+msgstr "Playlist konnte nicht gesichert werden"
+
+msgctxt "#30610"
+msgid "No backups found for this profile."
+msgstr "Keine Sicherungen für dieses Profil gefunden."
+
+msgctxt "#30611"
+msgid "%d entries"
+msgstr "%d Einträge"
+
+msgctxt "#30612"
+msgid "automatic"
+msgstr "automatisch"
+
+msgctxt "#30613"
+msgid "No entries are missing from your queue."
+msgstr "In deiner Playlist fehlen keine Einträge."
+
+msgctxt "#30614"
+msgid "Add %d missing entries to your queue? Nothing is removed."
+msgstr "%d fehlende Einträge zur Playlist hinzufügen? Es wird nichts entfernt."
+
+msgctxt "#30615"
+msgid "Entry %d of %d"
+msgstr "Eintrag %d von %d"
+
+msgctxt "#30616"
+msgid "Could not load queue"
+msgstr "Playlist konnte nicht geladen werden"
+
+msgctxt "#30617"
+msgid "%d other entries are missing from your queue. You can add them again in the developer options with \"Restore queue\"."
+msgstr "In deiner Playlist fehlen %d weitere Einträge. Du kannst sie in den Entwickleroptionen mit \"Playlist wiederherstellen\" wieder hinzufügen."
+
+msgctxt "#30618"
+msgid "%d of %d entries restored"
+msgstr "%d von %d Einträgen wiederhergestellt"
+
+msgctxt "#30619"
+msgid "Could not read backups"
+msgstr "Sicherungen konnten nicht gelesen werden"
+
+msgctxt "#30620"
+msgid "Your queue could not be checked after the removal. Please see if entries are missing. You can add them again in the developer options with \"Restore queue\"."
+msgstr "Deine Playlist konnte nach dem Entfernen nicht geprüft werden. Bitte sieh nach, ob Einträge fehlen. Du kannst sie in den Entwickleroptionen mit \"Playlist wiederherstellen\" wieder hinzufügen."
+
+msgctxt "#30621"
+msgid "Several entries in a row could not be added. Continue with the next ones?"
+msgstr "Mehrere Einträge hintereinander konnten nicht hinzugefügt werden. Mit den nächsten weitermachen?"

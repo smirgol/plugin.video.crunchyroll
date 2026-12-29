@@ -155,6 +155,7 @@ OPT_CTX_EPISODES = 8  # add context menu to jump to episodes
 OPT_NO_SEASON_TITLE = 16  # only show title of episode (with numbering)
 OPT_UNWATCHED_FIRST = 32  # list not yet watched items before watched ones
 OPT_HIDE_WATCHED = 64  # do not list watched items
+OPT_CTX_REMOVE_WATCHLIST = 128  # add context menu to remove the series from watchlist
 
 
 async def complement_listables(listables: list[ListableItem], api: API, args: Args) -> dict[str, dict[str, Any]]:
@@ -363,6 +364,14 @@ def add_listables(
             }
             route = args.addonurl + router.create_path_from_route(route_name, route_params)
             cm.append((args.addon.getLocalizedString(30046), f"Container.Update({route})"))
+
+        if options & OPT_CTX_REMOVE_WATCHLIST and getattr(listable, "series_id", None):
+            cm.append(
+                (
+                    args.addon.getLocalizedString(30068),
+                    f"RunPlugin({args.argv[0]}?mode=remove_from_queue&content_id={listable.series_id})",
+                )
+            )
 
         if options & OPT_NO_SEASON_TITLE and isinstance(listable, EpisodeData):
             apply_video_info(
