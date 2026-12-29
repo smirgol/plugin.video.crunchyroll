@@ -26,7 +26,7 @@ from requests import HTTPError, Response
 
 from .models.exceptions import CrunchyrollError, LoginError
 
-CRUNCHYROLL_UA = "Crunchyroll/ANDROIDTV/3.76.0_22366 (Android 14; en-US; Chromecast)"
+CRUNCHYROLL_UA = "Crunchyroll/ANDROIDTV/3.86.1_29224 (Android 14; en-US; Chromecast)"
 
 
 def default_request_headers() -> dict:

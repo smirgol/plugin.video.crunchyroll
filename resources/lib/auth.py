@@ -40,7 +40,7 @@ from .utils.datetime import date_to_str, get_date, str_to_date
 from .utils.logging import crunchy_log
 
 # Authentication credentials - single device-only identity (AndroidTV for device auth)
-AUTHORIZATION = "Basic ZXI5bmdnMmtvNW9oaXJsYTUxaTI6VmwxVDBQbjhRWko2d3o0NnhYRGxIekRGUDV0Wlgxb3E="
+AUTHORIZATION = "Basic b2xjY3lpdDd4aXg0ZGdtdHllMng6bGNiTTVDT3pmMzVFdHBvRkJBU1JialBnZ1Iyd1pNWXY="
 
 TOKEN_ENDPOINT = "https://www.crunchyroll.com/auth/v1/token"
 PASSTOKEN_ENDPOINT = "https://www.crunchyroll.com/auth/v1/%s/passtoken"
