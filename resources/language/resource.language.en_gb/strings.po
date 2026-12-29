@@ -484,3 +484,92 @@ msgctxt "#30507"
 msgid "Ask if still watching after automatic episodes (0 = off)"
 msgstr "Ask if still watching after automatic episodes (0 = off)"
 
+# Watchlist
+
+msgctxt "#30600"
+msgid "Back up queue"
+msgstr "Back up queue"
+
+msgctxt "#30601"
+msgid "Saves all entries of your queue to a file in the addon data folder."
+msgstr "Saves all entries of your queue to a file in the addon data folder."
+
+msgctxt "#30602"
+msgid "Restore queue"
+msgstr "Restore queue"
+
+msgctxt "#30603"
+msgid "Adds entries missing from your queue from a backup. Nothing is removed."
+msgstr "Adds entries missing from your queue from a backup. Nothing is removed."
+
+msgctxt "#30604"
+msgid "Remove \"%s\" from queue?"
+msgstr "Remove \"%s\" from queue?"
+
+msgctxt "#30605"
+msgid "Removed from queue"
+msgstr "Removed from queue"
+
+msgctxt "#30606"
+msgid "Could not remove entry from queue"
+msgstr "Could not remove entry from queue"
+
+msgctxt "#30607"
+msgid "Queue backup failed, nothing was removed"
+msgstr "Queue backup failed, nothing was removed"
+
+msgctxt "#30608"
+msgid "%d entries saved to %s"
+msgstr "%d entries saved to %s"
+
+msgctxt "#30609"
+msgid "Could not back up queue"
+msgstr "Could not back up queue"
+
+msgctxt "#30610"
+msgid "No backups found for this profile."
+msgstr "No backups found for this profile."
+
+msgctxt "#30611"
+msgid "%d entries"
+msgstr "%d entries"
+
+msgctxt "#30612"
+msgid "automatic"
+msgstr "automatic"
+
+msgctxt "#30613"
+msgid "No entries are missing from your queue."
+msgstr "No entries are missing from your queue."
+
+msgctxt "#30614"
+msgid "Add %d missing entries to your queue? Nothing is removed."
+msgstr "Add %d missing entries to your queue? Nothing is removed."
+
+msgctxt "#30615"
+msgid "Entry %d of %d"
+msgstr "Entry %d of %d"
+
+msgctxt "#30616"
+msgid "Could not load queue"
+msgstr "Could not load queue"
+
+msgctxt "#30617"
+msgid "%d other entries are missing from your queue. You can add them again in the developer options with \"Restore queue\"."
+msgstr "%d other entries are missing from your queue. You can add them again in the developer options with \"Restore queue\"."
+
+msgctxt "#30618"
+msgid "%d of %d entries restored"
+msgstr "%d of %d entries restored"
+
+msgctxt "#30619"
+msgid "Could not read backups"
+msgstr "Could not read backups"
+
+msgctxt "#30620"
+msgid "Your queue could not be checked after the removal. Please see if entries are missing. You can add them again in the developer options with \"Restore queue\"."
+msgstr "Your queue could not be checked after the removal. Please see if entries are missing. You can add them again in the developer options with \"Restore queue\"."
+
+msgctxt "#30621"
+msgid "Several entries in a row could not be added. Continue with the next ones?"
+msgstr "Several entries in a row could not be added. Continue with the next ones?"

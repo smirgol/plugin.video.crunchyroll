@@ -5,7 +5,7 @@ Resume and queue entries play the wanted version picked from the episode's versi
 the history shows what was actually watched and never switches.
 
 Also covered: the queue asks view.add_listables to list unwatched entries first, resume asks it to hide watched
-entries, and resume is split into pages.
+entries, and resume is split into pages. Only the queue offers to remove an entry.
 ctx.args is the shared module-level mock
 from conftest, so every attribute change goes through monkeypatch.
 """
@@ -173,6 +173,7 @@ def test_history_does_not_switch(ctx, configure, view_mock):
 
 UNWATCHED_FIRST_BIT = 32
 HIDE_WATCHED_BIT = 64
+REMOVE_BIT = 128
 WATCHED_PLAYHEAD = 1400  # above 90 % of the fixture episode's duration
 
 
@@ -213,20 +214,25 @@ def _listed_ids(kodi):
 
 
 @pytest.mark.parametrize(
-    ("show", "key", "own_option"),
+    ("show", "key", "own_options"),
     [
         pytest.param(controller.show_resume_episodes, "data", HIDE_WATCHED_BIT, id="resume_hides_watched"),
-        pytest.param(controller.show_queue, "items", UNWATCHED_FIRST_BIT, id="queue_lists_unwatched_first"),
+        pytest.param(
+            controller.show_queue,
+            "items",
+            UNWATCHED_FIRST_BIT | REMOVE_BIT,
+            id="queue_lists_unwatched_first_and_offers_removal",
+        ),
     ],
 )
-def test_view_passes_its_options(ctx, kodi, show, key, own_option):
+def test_view_passes_its_options(ctx, kodi, show, key, own_options):
     ctx.api.make_request.return_value = _response(key)
 
     show(ctx)
 
     options = kodi.add_listables.call_args.kwargs["options"]
     view = controller.view
-    assert options == view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | own_option
+    assert options == view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | own_options
 
 
 def test_unwatched_first_option_replaces_experimental_sort_option():
@@ -363,3 +369,36 @@ def test_view_hands_all_entries_over_in_api_order(ctx, kodi, show, key):
     show(ctx)
 
     assert _listed_ids(kodi) == ["A", "B", "C"]
+
+
+def _fixture_response(name):
+    fixtures = Path(__file__).parent.parent / "fixtures"
+    with open(fixtures / "version_responses.json") as f:
+        return json.load(f)[name]["response"]
+
+
+@pytest.mark.parametrize(
+    ("show", "url_args", "response"),
+    [
+        pytest.param(controller.show_history, {}, _response("data"), id="history"),
+        pytest.param(controller.show_resume_episodes, {}, _response("data"), id="resume"),
+        pytest.param(
+            controller.search_anime, {"search": "x"}, {"items": [_response("items")], "total": 1}, id="search"
+        ),
+        pytest.param(controller.list_filter, {"category_filter": "popularity"}, _response("items"), id="category"),
+        pytest.param(controller.list_anime_seasons, {"season_filter": "x"}, _response("items"), id="anime_season"),
+        pytest.param(controller.crunchylists_item, {"crunchylists_item_id": "x"}, _response("data"), id="crunchylist"),
+        pytest.param(controller.view_season, {"series_id": "x"}, _fixture_response("seasons_V1"), id="seasons"),
+        pytest.param(
+            controller.view_episodes, {"season_id": "x"}, _fixture_response("episodes_GY19CPGQ9_V3"), id="episodes"
+        ),
+    ],
+)
+def test_other_lists_do_not_offer_removal(ctx, kodi, monkeypatch, show, url_args, response):
+    _set_url_args(ctx, monkeypatch, **url_args)
+    ctx.api.make_request.return_value = response
+
+    show(ctx)
+
+    assert _listed_ids(kodi)
+    assert kodi.add_listables.call_args.kwargs.get("options", 0) & REMOVE_BIT == 0

@@ -487,3 +487,92 @@ msgctxt "#30507"
 msgid "Ask if still watching after automatic episodes (0 = off)"
 msgstr "Perguntar se ainda está assistindo após episódios automáticos (0 = desligado)"
 
+# Watchlist
+
+msgctxt "#30600"
+msgid "Back up queue"
+msgstr "Fazer backup da fila"
+
+msgctxt "#30601"
+msgid "Saves all entries of your queue to a file in the addon data folder."
+msgstr "Salva todos os itens da sua fila em um arquivo na pasta de dados do addon."
+
+msgctxt "#30602"
+msgid "Restore queue"
+msgstr "Restaurar fila"
+
+msgctxt "#30603"
+msgid "Adds entries missing from your queue from a backup. Nothing is removed."
+msgstr "Adiciona à sua fila, a partir de um backup, os itens que faltam. Nada é removido."
+
+msgctxt "#30604"
+msgid "Remove \"%s\" from queue?"
+msgstr "Remover \"%s\" da fila?"
+
+msgctxt "#30605"
+msgid "Removed from queue"
+msgstr "Removido da fila"
+
+msgctxt "#30606"
+msgid "Could not remove entry from queue"
+msgstr "Não foi possível remover o item da fila"
+
+msgctxt "#30607"
+msgid "Queue backup failed, nothing was removed"
+msgstr "Falha no backup da fila, nada foi removido"
+
+msgctxt "#30608"
+msgid "%d entries saved to %s"
+msgstr "%d itens salvos em %s"
+
+msgctxt "#30609"
+msgid "Could not back up queue"
+msgstr "Não foi possível fazer o backup da fila"
+
+msgctxt "#30610"
+msgid "No backups found for this profile."
+msgstr "Nenhum backup encontrado para este perfil."
+
+msgctxt "#30611"
+msgid "%d entries"
+msgstr "%d itens"
+
+msgctxt "#30612"
+msgid "automatic"
+msgstr "automático"
+
+msgctxt "#30613"
+msgid "No entries are missing from your queue."
+msgstr "Não falta nenhum item na sua fila."
+
+msgctxt "#30614"
+msgid "Add %d missing entries to your queue? Nothing is removed."
+msgstr "Adicionar à sua fila os %d itens que faltam? Nada é removido."
+
+msgctxt "#30615"
+msgid "Entry %d of %d"
+msgstr "Item %d de %d"
+
+msgctxt "#30616"
+msgid "Could not load queue"
+msgstr "Não foi possível carregar a fila"
+
+msgctxt "#30617"
+msgid "%d other entries are missing from your queue. You can add them again in the developer options with \"Restore queue\"."
+msgstr "Faltam outros %d itens na sua fila. Você pode adicioná-los novamente nas opções de desenvolvedor com \"Restaurar fila\"."
+
+msgctxt "#30618"
+msgid "%d of %d entries restored"
+msgstr "%d de %d itens restaurados"
+
+msgctxt "#30619"
+msgid "Could not read backups"
+msgstr "Não foi possível ler os backups"
+
+msgctxt "#30620"
+msgid "Your queue could not be checked after the removal. Please see if entries are missing. You can add them again in the developer options with \"Restore queue\"."
+msgstr "Não foi possível verificar sua fila após a remoção. Veja se faltam itens. Você pode adicioná-los novamente nas opções de desenvolvedor com \"Restaurar fila\"."
+
+msgctxt "#30621"
+msgid "Several entries in a row could not be added. Continue with the next ones?"
+msgstr "Não foi possível adicionar vários itens seguidos. Continuar com os próximos?"

@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from resources.lib.context import PluginContext
-from resources.lib.modes import MODE_REGISTRY, check_mode, derive_mode_from_args
+from resources.lib.modes import DEPRECATED_MODES, MODE_REGISTRY, check_mode, derive_mode_from_args
 
 
 @pytest.fixture
@@ -239,3 +239,44 @@ def test_check_mode_reauth_renders_nothing_and_reports_no_error(mock_crunchy_log
     mock_crunchy_log.assert_not_called()
     mock_xbmcgui.Dialog.return_value.notification.assert_not_called()
     reauth_ctx.args.set_arg.assert_not_called()
+
+
+@pytest.mark.parametrize("mode", ["remove_from_queue", "backup_watchlist", "restore_watchlist"])
+def test_watchlist_modes_are_registered(mode):
+    assert mode in MODE_REGISTRY
+
+
+def test_no_registered_mode_is_listed_as_deprecated():
+    assert "remove_from_queue" not in DEPRECATED_MODES
+    assert set(DEPRECATED_MODES).isdisjoint(MODE_REGISTRY)
+
+
+@pytest.mark.parametrize(
+    ("mode", "dialog", "text_id"),
+    [
+        pytest.param("remove_from_queue", "notification", 30606, id="remove-without-content-id"),
+        pytest.param("backup_watchlist", "notification", 30609, id="backup-without-answer"),
+        pytest.param("restore_watchlist", "ok", 30610, id="restore-without-backups"),
+    ],
+)
+def test_watchlist_mode_runs_its_action(ctx, monkeypatch, mode, dialog, text_id):
+    """Each action is recognised by the text it shows when it has nothing to work with."""
+    dialogs = MagicMock()
+    monkeypatch.setattr(sys.modules["xbmcgui"], "Dialog", dialogs)
+    monkeypatch.setattr(sys.modules["xbmcvfs"], "exists", lambda path: False)
+    monkeypatch.setattr(sys.modules["xbmcvfs"], "translatePath", lambda path: path)
+    ctx.args.get_arg.side_effect = lambda key, default=None, _cast=None: {"mode": mode}.get(key, default)
+    ctx.args.addon.getAddonInfo.side_effect = lambda name: f"{name}/"
+    ctx.args.addon.getLocalizedString.side_effect = lambda string_id: f"String_{string_id}"
+    ctx.api.make_request.return_value = None
+
+    with patch("resources.lib.modes.show_main_menu") as show_main_menu:
+        result = check_mode(ctx)
+
+    assert result is False
+    show_main_menu.assert_not_called()
+    shown = getattr(dialogs.return_value, dialog)
+    shown.assert_called_once()
+    assert f"String_{text_id}" in shown.call_args.args
+    ctx.api.remove_from_watchlist.assert_not_called()
+    ctx.api.add_to_watchlist.assert_not_called()
