@@ -229,7 +229,24 @@ class TestFetchNextEpisode:
 
     def test_fetch_parse_error_returns_none(self, ctx):
         items = _items(JA)
+        items[3]["episode_air_date"] = 2025
+        ctx.api.make_request.return_value = {"data": items}
+
+        assert fetch_next_episode(ctx, self._current()) is None
+
+    def test_fetch_ignores_unrelated_episode_without_stream_link(self, ctx):
+        items = _items(JA)
         del items[3]["streams_link"]
+        ctx.api.make_request.return_value = {"data": items}
+
+        result = fetch_next_episode(ctx, self._current())
+
+        assert result.id == "GG1UX5ZQX"
+
+    def test_fetch_next_episode_without_stream_link_returns_none(self, ctx):
+        items = _items(JA)
+        assert items[1]["id"] == "GG1UX5ZQX"
+        del items[1]["streams_link"]
         ctx.api.make_request.return_value = {"data": items}
 
         assert fetch_next_episode(ctx, self._current()) is None

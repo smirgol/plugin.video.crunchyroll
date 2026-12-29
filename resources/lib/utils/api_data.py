@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 import requests
 import xbmc
 
+from ..kodi_compat.video_info import apply_video_info
 from ..models import CrunchyrollError, EpisodeData, ListableItem, MovieData, SeasonData, SeriesData
 
 if TYPE_CHECKING:
@@ -72,19 +73,27 @@ def get_listables_from_response(
         if item_type == "series":
             if not filters.filter_series(item, args=args):
                 continue
-            listable_items.append(SeriesData(item))
+            data_class = SeriesData
         elif item_type == "season":
-            listable_items.append(SeasonData(item))
+            data_class = SeasonData
         elif item_type == "episode":
-            listable_items.append(EpisodeData(item))
+            data_class = EpisodeData
         elif item_type == "movie":
-            listable_items.append(MovieData(item))
+            data_class = MovieData
         else:
             logging.crunchy_log(
                 f"get_listables_from_response | unhandled index for metadata. {json.dumps(item, indent=4)}",
                 xbmc.LOGERROR,
             )
             continue
+
+        try:
+            listable_items.append(data_class(item))
+        except CrunchyrollError as error:
+            logging.crunchy_log(
+                f"get_listables_from_response | skipping {item_type} {(item.get('panel') or item).get('id')}: {error}",
+                xbmc.LOGWARNING,
+            )
 
     return listable_items
 
@@ -121,9 +130,9 @@ def get_stream_id_from_item(item: dict) -> str | None:
     """takes a URL string and extracts the stream ID from it"""
 
     pattern = "/videos/([^/]+)/streams"
-    stream_id = re.search(pattern, item.get("__links__", {}).get("streams", {}).get("href", ""))
+    stream_id = re.search(pattern, ((item.get("__links__") or {}).get("streams") or {}).get("href") or "")
     if not stream_id:
-        stream_id = re.search(pattern, item.get("streams_link", ""))
+        stream_id = re.search(pattern, item.get("streams_link") or "")
 
     if not stream_id:
         raise CrunchyrollError("Failed to get stream id")
@@ -188,4 +197,4 @@ async def get_watchlist_status_from_api(ids: list, api, args) -> list:
 
 def highlight_list_item_title(list_item: ListItem) -> None:
     """Highlight title to show that item is already on watchlist."""
-    list_item.setInfo("video", {"title": "[COLOR orange]" + list_item.getLabel() + "[/COLOR]"})
+    apply_video_info(list_item, {"title": "[COLOR orange]" + list_item.getLabel() + "[/COLOR]"})

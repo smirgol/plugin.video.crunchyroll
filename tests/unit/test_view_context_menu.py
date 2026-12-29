@@ -1,5 +1,5 @@
 """
-Unit tests for the 'episodes' context menu entry built by view.add_listables.
+Unit tests for the 'episodes' and 'remove from queue' context menu entries built by view.add_listables.
 
 Episode items with the language filter on and a known audio locale link to the season_view_wanted
 route with their own season and audio; the wanted season version is resolved at click time (decision 7.8).
@@ -16,10 +16,12 @@ import pytest
 
 import resources.lib.view as view
 from resources.lib.models.base import ListableItem
-from resources.lib.models.content import EpisodeData, SeasonData
+from resources.lib.models.content import EpisodeData, MovieData, SeasonData
 
 ADDONURL = "plugin://plugin.video.crunchyroll"
 EPISODES_LABEL = "String_30046"
+REMOVE_LABEL = "String_30068"
+REMOVE_BIT = 128
 
 DUB_SETTINGS = {
     "filter_dubs_by_language": "true",
@@ -151,3 +153,72 @@ def test_episode_without_audio_and_versions_targets_season_view(ctx, configure, 
     action = _episodes_action(ctx, list_item, episode)
 
     assert action == f"Container.Update({ADDONURL}/series/GR9P57W96/GS00380130JAJP)"
+
+
+def _menu(ctx, list_item, listable, options):
+    view.add_listables(ctx, [listable], is_folder=False, options=options)
+
+    return [entry for call in list_item.addContextMenuItems.call_args_list for entry in call.args[0]]
+
+
+def test_remove_entry_names_the_series_and_not_the_episode(ctx, configure, list_item, monkeypatch):
+    configure(FILTER_OFF_SETTINGS)
+    monkeypatch.setattr(ctx.args, "argv", [f"{ADDONURL}/menu/queue", "1", ""])
+    episode = EpisodeData(_load_fixture("watchlist_episode_item"))
+
+    menu = _menu(ctx, list_item, episode, REMOVE_BIT)
+
+    assert menu == [
+        (REMOVE_LABEL, f"RunPlugin({ADDONURL}/menu/queue?mode=remove_from_queue&content_id=GR9P57W96)"),
+    ]
+
+
+def test_remove_entry_comes_last(ctx, configure, list_item):
+    configure(FILTER_OFF_SETTINGS)
+    episode = EpisodeData(_load_fixture("watchlist_episode_item"))
+    options = view.OPT_CTX_WATCHLIST | view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | REMOVE_BIT
+
+    menu = _menu(ctx, list_item, episode, options)
+
+    assert [label for label, _ in menu] == ["String_30067", "String_30045", EPISODES_LABEL, REMOVE_LABEL]
+
+
+@pytest.mark.parametrize("series_id", [None, ""])
+def test_no_remove_entry_without_series_id(ctx, configure, list_item, series_id):
+    """An entry without an id must not even offer a removal."""
+    configure(FILTER_OFF_SETTINGS)
+    episode = EpisodeData(_load_fixture("watchlist_episode_item"))
+    episode.series_id = series_id
+
+    assert _menu(ctx, list_item, episode, REMOVE_BIT) == []
+
+
+def test_no_remove_entry_for_movies(ctx, configure, list_item):
+    configure(FILTER_OFF_SETTINGS)
+    panel = {
+        "id": "GMOVIE",
+        "title": "A movie",
+        "streams_link": "/content/v2/cms/videos/GSTREAM/streams",
+        "movie_metadata": {"duration_ms": 1000},
+    }
+    movie = MovieData({"panel": panel})
+
+    assert _menu(ctx, list_item, movie, REMOVE_BIT) == []
+
+
+def test_no_remove_entry_without_the_option(ctx, configure, list_item):
+    configure(FILTER_OFF_SETTINGS)
+    episode = EpisodeData(_load_fixture("watchlist_episode_item"))
+
+    menu = _menu(ctx, list_item, episode, REMOVE_BIT - 1)
+
+    assert menu
+    assert REMOVE_LABEL not in [label for label, _ in menu]
+
+
+def test_every_option_has_its_own_bit():
+    options = {name: value for name, value in vars(view).items() if name.startswith("OPT_")}
+
+    assert options.get("OPT_CTX_REMOVE_WATCHLIST") == REMOVE_BIT
+    assert all(value > 0 and value & (value - 1) == 0 for value in options.values())
+    assert len(set(options.values())) == len(options)

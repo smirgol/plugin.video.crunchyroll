@@ -155,7 +155,7 @@ def show_queue(ctx):
         ctx,
         listables=_with_wanted_versions(get_listables_from_response(req.get("items"), args=ctx.args), ctx),
         is_folder=False,
-        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES,  # | view.OPT_SORT_EPISODES_EXPERIMENTAL
+        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | view.OPT_UNWATCHED_FIRST | view.OPT_CTX_REMOVE_WATCHLIST,
     )
 
     view.end_of_directory(ctx, "episodes", cache_to_disc=False)
@@ -207,7 +207,7 @@ def search_anime(ctx):
     )
 
     # pagination
-    items_left = type_data.get("total") - (ctx.args.get_arg("offset", 0, int) * 50) - len(type_data.get("items"))
+    items_left = type_data.get("total") - ctx.args.get_arg("offset", 0, int) - len(type_data.get("items"))
     if items_left > 0:
         add_next_page_item(
             ctx,
@@ -262,6 +262,7 @@ def show_history(ctx):
 def show_resume_episodes(ctx):
     """shows episode to resume for watching animes"""
     items_per_page = 50
+    offset = ctx.args.get_arg("offset", 0, int)
 
     req = ctx.api.make_request(
         method="GET",
@@ -269,7 +270,7 @@ def show_resume_episodes(ctx):
         params={
             "n": items_per_page,
             "locale": ctx.args.subtitle,
-            "start": ctx.args.get_arg("offset", 0, int),
+            "start": offset,
         },
     )
 
@@ -282,15 +283,15 @@ def show_resume_episodes(ctx):
         ctx,
         listables=_with_wanted_versions(get_listables_from_response(req.get("data"), args=ctx.args), ctx),
         is_folder=False,
-        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES,
+        options=view.OPT_CTX_SEASONS | view.OPT_CTX_EPISODES | view.OPT_HIDE_WATCHED,
     )
 
     # pagination
-    items_left = req.get("total") - (ctx.args.get_arg("offset", 0, int) * items_per_page) - len(req.get("data"))
+    items_left = req.get("total") - offset - len(req.get("data"))
     if items_left > 0:
         add_next_page_item(
             ctx,
-            offset=ctx.args.get_arg("offset", 0, int) + items_per_page,
+            offset=offset + items_per_page,
             mode=ctx.args.get_arg("mode"),
         )
 
@@ -649,49 +650,21 @@ def add_to_queue(ctx) -> bool:
     from .models.exceptions import LoginError
 
     try:
-        req = ctx.api.make_scraper_request(
-            method="POST",
-            url=ctx.api.WATCHLIST_V2_ENDPOINT.format(ctx.api.account_data.account_id),
-            json_data={
-                "content_id": ctx.args.get_arg("content_id"),
-            },
-            params={
-                "locale": ctx.args.subtitle,
-                "preferred_audio_language": ctx.api.account_data.default_audio_language,
-            },
-            headers={
-                "Content-Type": "application/json",
-            },
-        )
-
-        if req and "error" in req:
-            error_msg = req.get("error", "Unknown error")
-            if "content.add_watchlist_item_v2.item_already_exists" in error_msg:
-                xbmcgui.Dialog().notification(
-                    f"{ctx.args.addon_name} Error", "Item already in watchlist", xbmcgui.NOTIFICATION_ERROR, 3
-                )
-                return False
-            else:
-                raise CrunchyrollError(f"Failed to add to watchlist: {error_msg}")
+        if not ctx.api.add_to_watchlist(ctx.args.get_arg("content_id"), ctx.args.subtitle):
+            xbmcgui.Dialog().notification(
+                f"{ctx.args.addon_name} Error", "Item already in watchlist", xbmcgui.NOTIFICATION_ERROR, 3
+            )
+            return False
 
     except CrunchyrollError as e:
-        if "content.add_watchlist_item_v2.item_already_exists" in str(e):
-            xbmcgui.Dialog().notification(
-                f"{ctx.args.addon_name} Error",
-                "Item already in watchlist",
-                xbmcgui.NOTIFICATION_ERROR,
-                3,
-            )
-            return False
-        else:
-            log_error_with_trace(f"Failed to add to queue: {e}")
-            xbmcgui.Dialog().notification(
-                f"{ctx.args.addon_name} Error",
-                "Failed to add item to watchlist",
-                xbmcgui.NOTIFICATION_ERROR,
-                3,
-            )
-            return False
+        log_error_with_trace(f"Failed to add to queue: {e}")
+        xbmcgui.Dialog().notification(
+            f"{ctx.args.addon_name} Error",
+            "Failed to add item to watchlist",
+            xbmcgui.NOTIFICATION_ERROR,
+            3,
+        )
+        return False
     except LoginError as e:
         log_error_with_trace(f"Authentication error adding to queue: {e}")
         xbmcgui.Dialog().notification(
